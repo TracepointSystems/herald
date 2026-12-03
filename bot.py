@@ -24,7 +24,14 @@ import weather
 
 
 def context_block():
-    lines = ["FACTS ABOUT THEM:"]
+    lines = [f"NOW: {datetime.datetime.now().strftime('%A, %Y-%m-%d %H:%M')}"]
+    uv_now, uv_max, temp_max = weather.today()
+    if uv_max is not None:
+        w = f"WEATHER TODAY: max UV {uv_max:.0f}, max temp {temp_max:.0f}C"
+        if uv_now is not None:
+            w += f", UV right now {uv_now:.0f}"
+        lines.append(w + ".")
+    lines.append("FACTS ABOUT THEM:")
     fs = store.facts()
     lines += [f"- {f['content']}" for f in fs] or ["- none yet"]
     lines.append("SIDE QUESTS (deadlines):")
@@ -37,12 +44,7 @@ def context_block():
 
 
 def make_brief():
-    uv, temp = weather.today()
-    lines = []
-    if uv is not None:
-        lines.append(f"WEATHER TODAY: max UV {uv:.0f}, max temp {temp:.0f}C.")
-    lines.append(context_block())
-    return brain.brief("\n".join(lines))
+    return brain.brief(context_block())
 
 
 async def cmd_start(update, context):
@@ -60,7 +62,7 @@ async def cmd_add(update, context):
         await update.message.reply_text("Use: /add title | YYYY-MM-DD | course")
         return
     store.add_deadline(parts[0], parts[1], parts[2] if len(parts) > 2 else "")
-    await update.message.reply_text(f"On the radar: {parts[0]}, due {parts[1]}.")
+    await update.message.reply_text(f"Side quest logged: {parts[0]}, due {parts[1]}.")
 
 
 async def cmd_due(update, context):
