@@ -1,23 +1,16 @@
-"""Every Gemini call lives here. All judgment, one place."""
+"""Every LLM call lives here. All judgment, one place.
+
+Provider-agnostic: anything that speaks the OpenAI chat format works
+(Groq, OpenRouter, GLM, Gemini's OpenAI endpoint, ...).
+Set BRAIN_API_KEY, BRAIN_BASE_URL, BRAIN_MODEL in D:\\RADAR-DATA\\.env.
+"""
+import base64
 import os
 
-from google import genai
-from google.genai import types
+from openai import OpenAI
 
-MODEL = "gemini-2.5-flash"
-
-_client = None
-
-
-def client():
-    """Lazy: built on first call, so a missing key fails with a clear message."""
-    global _client
-    if _client is None:
-        key = os.environ.get("GEMINI_API_KEY")
-        if not key:
-            raise RuntimeError("GEMINI_API_KEY is not set. Check D:\\RADAR-DATA\\.env")
-        _client = genai.Client(api_key=key)
-    return _client
+DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
+DEFAULT_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct"
 
 SYSTEM = """You are Herald — one companion who knows the whole user.
 You have a living picture of them: deadlines, notes, facts about their life,
@@ -45,25 +38,58 @@ PHOTO_PROMPT = (
     "Reply as clean plain text, ready to store as a note."
 )
 
+_client = None
+
+
+def client():
+    """Lazy: built on first call, so a missing key fails with a clear message."""
+    global _client
+    if _client is None:
+        key = os.environ.get("BRAIN_API_KEY")
+        if not key:
+            raise RuntimeError("BRAIN_API_KEY is not set. Check D:\\RADAR-DATA\\.env")
+        _client = OpenAI(
+            api_key=key,
+            base_url=os.environ.get("BRAIN_BASE_URL", DEFAULT_BASE_URL),
+        )
+    return _client
+
+
+def _model():
+    return os.environ.get("BRAIN_MODEL", DEFAULT_MODEL)
+
+
+def _ask(prompt):
+    r = client().chat.completions.create(
+        model=_model(),
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return r.choices[0].message.content
+
 
 def chat(user_text, context):
-    prompt = f"{SYSTEM}\nWHAT YOU KNOW:\n{context}\n\nUSER: {user_text}"
-    r = client().models.generate_content(model=MODEL, contents=prompt)
-    return r.text
+    return _ask(f"{SYSTEM}\nWHAT YOU KNOW:\n{context}\n\nUSER: {user_text}")
 
 
 def brief(context):
-    prompt = f"{SYSTEM}\n{BRIEF}\nWHAT YOU KNOW:\n{context}"
-    r = client().models.generate_content(model=MODEL, contents=prompt)
-    return r.text
+    return _ask(f"{SYSTEM}\n{BRIEF}\nWHAT YOU KNOW:\n{context}")
 
 
 def read_photo(image_bytes, mime_type="image/jpeg"):
-    r = client().models.generate_content(
-        model=MODEL,
-        contents=[
-            PHOTO_PROMPT,
-            types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+    b64 = base64.b64encode(image_bytes).decode()
+    r = client().chat.completions.create(
+        model=_model(),
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": PHOTO_PROMPT},
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:{mime_type};base64,{b64}"},
+                    },
+                ],
+            }
         ],
     )
-    return r.text
+    return r.choices[0].message.content
