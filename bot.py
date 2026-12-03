@@ -147,7 +147,7 @@ def main():
     tz = ZoneInfo(os.getenv("TIMEZONE", "Asia/Kolkata"))
     app.job_queue.run_daily(job_brief, time=datetime.time(hour=8, tzinfo=tz))
 
-    print("Radar is live. Ctrl+C to stop.")
+    print("Herald is live. Ctrl+C to stop.")
     app.run_polling()
 
 
