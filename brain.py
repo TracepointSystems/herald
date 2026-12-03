@@ -10,7 +10,7 @@ import os
 from openai import OpenAI
 
 DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
-DEFAULT_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct"
+DEFAULT_MODEL = "openai/gpt-oss-120b"
 
 SYSTEM = """You are Herald — one companion who knows the whole user.
 You have a living picture of them: deadlines, notes, facts about their life,
