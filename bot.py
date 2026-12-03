@@ -49,7 +49,8 @@ async def cmd_start(update, context):
     store.set_fact("chat_id", str(update.effective_chat.id))
     await update.message.reply_text(
         "Herald online. I track what you make, and where it's taking you.\n"
-        "/add deadline | /due | /note | /brief -- or just talk to me."
+        "/add deadline | /due | /note | /remember a fact | /brief\n"
+        "or just talk to me."
     )
 
 
