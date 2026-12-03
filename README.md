@@ -1,6 +1,6 @@
 # Herald
 
-A Telegram bot that knows your stuff and answers like a person.
+Most chatbots wait for questions. Herald keeps track of your life and speaks first.
 
 > You: whats the uv rn
 > Herald: 6. You'll get tanned. Football's at 4 anyway — leave after 3, it drops to 2.
