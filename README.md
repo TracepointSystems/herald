@@ -1,29 +1,33 @@
 # Herald
 
-Deadline bots watch what college demands of you.
-Herald watches what you're **becoming**.
+One companion who knows the whole you.
 
-It keeps a living model of you — your skills, your shipped work, your people —
-forecasts where you're heading, and turns progress into a game.
+Sometimes your game master. Sometimes your oracle. Sometimes just the friend
+who says *"UV is 6, you'll get tanned — don't go out till 4."*
 
-## The three jobs
+## The five modes
 
-1. **The mirror** — your living record. "What did I do this semester?"
-   answered with receipts: work shipped, problems solved, skills gained.
-2. **The forecast** — `/trajectory` toward real goals: placement season,
-   skill targets. "At this pace you arrive with 40 DSA problems and no
-   shipped project. Here is the gap."
-3. **The game** — XP for output, not obedience: commits, shipped projects,
-   quiz wins. Bosses are exams, interviews and milestones.
+1. **The friend** — everyday life: sun, sport, sleep, people. Warm, funny, knows you.
+2. **The aide** — files your deadlines and notes invisibly. Never asks you to organize.
+3. **The game master** — bosses, quests, XP when you need a push. Fun, not guilt.
+4. **The oracle** — `/trajectory`, what-if. Honest answers to big questions.
+5. **The mirror** — `/proof`: your receipts, always current.
 
-## What it deliberately is not
+One brain, one memory, one chat. The modes are moods, not apps.
 
-- **Not a deadline feed.** Deadlines are side quests here — capped, backgrounded,
-  never the main quest.
-- **Not a notes cabinet.** Notes are XP fuel and quiz material, nothing more.
-- **Not college software.** Its data comes from what you DO — GitHub, quizzes,
-  check-ins — not from what institutions announce. If you dropped out tomorrow,
-  Herald would still have plenty to say.
+## Why it's not the other bots
+
+- **Not a deadline feed.** Deadlines are side quests — they never lead the message.
+- **Not a notes cabinet.** Notes are fuel for quizzes, never a place you browse.
+- **Not a productivity app.** You never maintain it. It tracks you invisibly
+  and shows up as a person. The system serves you, not the reverse.
+
+## The engine underneath
+
+A living model of you: skills, output, people, obligations, life context.
+That's why the friend mode works — "you'll get tanned" only lands if it knows
+your skin, your schedule AND the sun. Deadline bots model your semester.
+Herald models you.
 
 ## Commands
 
@@ -32,18 +36,18 @@ forecasts where you're heading, and turns progress into a game.
 | `/add title \| YYYY-MM-DD \| course` | Log a side quest |
 | `/due` | Side quests standing |
 | `/note text` | File material, never organize it |
-| `/quiz` | Prove a skill; calibrates your map *(phase 1)* |
+| `/quiz` | Prove a skill from your own notes *(phase 2)* |
 | `/score` | Character sheet: XP, levels, streak *(phase 1)* |
-| `/proof` | Your receipts, compiled *(phase 1)* |
-| `/trajectory` | Where you're heading, per goal *(phase 2)* |
-| `/brief` | Today's quest briefing, on demand |
+| `/proof` | Your receipts, compiled *(phase 3)* |
+| `/trajectory` | Where you're heading *(phase 2)* |
+| `/brief` | Today's briefing, on demand |
 | *(any photo)* | Read, filed, quizzable |
 
 ## Docs
 
 | File | Inside |
 |---|---|
-| `PLAN.md` | The model of you, the three jobs, the hard rules |
+| `PLAN.md` | The five modes, the engine, the hard rules |
 | `MVP.md` | Week-one scope + checklist |
 | `ARCHITECTURE.md` | Parts, data flow, RAM budget |
 | `ROADMAP.md` | Phase 0 → always-on |

@@ -1,68 +1,64 @@
 # Herald — Master Plan
 
-**One line:** deadline bots watch what college demands of you. Herald watches what you're becoming.
+**One line:** one companion who knows the whole you — sometimes your game master,
+sometimes your oracle, sometimes just the friend who says
+"UV is 6, you'll get tanned. Don't go out till 4."
 
-## The 30% problem
+## The worlds, and what we take from each
 
-Both friends' bots — and our first drafts — model the same thing: **the semester**.
-Deadlines, notes, submissions. Change the wrapper (assistant, simulator, game)
-and it's still college admin underneath. Same domain, same data, same smell.
-
-The 70% move: keep the engine (model + forecast + game), change its subject.
-Herald doesn't model your semester. **It models you.**
-
-## The model of you
-
-| Layer | What it holds | Fed by |
+| World | What it gets right | What we take |
 |---|---|---|
-| Skills | Skill map, XP per skill | Quizzes, check-ins |
-| Output | Everything you ship | GitHub, photos, "I made X" |
-| People | Professors, seniors, teammates | Chat capture |
-| Obligations | Deadlines — side quests only | `/add`, optional feeds |
+| Friend 1 (the feed) | Deadlines matter | Awareness — handled quietly, never the headline |
+| Friend 2 (the cabinet) | Notes matter | Fuel for quizzes — never a place you browse |
+| Productivity apps | Tracking changes behavior | The engine — model of you, XP, forecast — kept invisible |
+| The original idea | Knowing the whole person | The experience: one companion with range |
 
-Friend 1's data comes from institutions. Friend 2's comes from files.
-Herald's data comes from what you **do**. If you dropped out tomorrow, their
-bots would have nothing left to say. Herald still has your skills, your output,
-your people. That is the 70%.
+Productivity apps fail because you serve the system: log everything, maintain
+the streak, feel the guilt. Herald flips it — the system serves you.
+It tracks invisibly and shows up as whichever mode the moment needs.
 
-## The three jobs
+## The final form: one companion, five modes
 
-1. **The mirror** — your living record. "What did I do this semester?" answered
-   with receipts: work shipped, problems solved, skills gained. A portfolio
-   that's always current because it's built from events, not memory.
-2. **The forecast** — `/trajectory` toward real goals: placement season, skill
-   targets. "At this pace you hit placements with 40 DSA problems and no shipped
-   project. Here is the gap." Deadlines are weather, not the forecast.
-3. **The game** — XP for output, not obedience: commits, shipped projects, quiz
-   wins, promises kept to people. Bosses are exams, interviews and milestones.
-   Deadlines are side quests.
+1. **The friend** — everyday life: sun, sport, sleep, people.
+   "UV is 6, you'll get tanned. Cricket's at 4 — you're fine till then."
+   Warm, funny, knows you.
+2. **The aide** — the admin you never see: deadlines filed, notes captured,
+   briefs written. Mostly invisible.
+3. **The game master** — when you need a push: bosses, quests, XP.
+   Fun, not guilt. Spice, not meal.
+4. **The oracle** — when you ask the big questions: `/trajectory`, what-if.
+   Honest, not flattering.
+5. **The mirror** — when you need receipts: `/proof`, a portfolio that's
+   always current.
 
-## What the friends' projects are, in this frame
+One brain, one memory, one chat. The modes are moods, not apps.
 
-| | Their model | Question answered |
-|---|---|---|
-| Friend 1 | Your deadlines | What does college want? |
-| Friend 2 | Your notes | Where is my material? |
-| Herald | **You** | Who am I becoming, and am I winning? |
+## The engine (the 70%)
 
-To copy this, friend 1 would have to abandon his foundation, not polish it.
+Under the companion sits the model of you: skills, output, people, obligations,
+life context. Friend 1 models deadlines; friend 2 models files; Herald models
+**you** — and that's exactly why the friend mode works. "You'll get tanned"
+only lands if it knows your skin, your schedule AND the sun.
+The engine is the differentiation. The companion is what you actually see.
 
 ## Hard rules
 
-- College admin is a side quest: never more than a supporting line in any briefing.
-- Data from doing, not institutions: GitHub, quizzes, check-ins before Classroom APIs.
-- Feeds stay optional late-phase side-quest importers.
-- No notes browsing. Notes are XP fuel and quiz material.
-- **The dropout test:** would this feature exist if the user had no college?
-  If not, it ships capped or not at all.
+- The system serves you, never the reverse: no guilt mechanics, no streak
+  shaming, no dashboards demanding maintenance.
+- Personality is a feature — arguably THE feature. If a message could have
+  come from any app, rewrite it.
+- College admin stays a side quest. Life context (sun, sleep, sport, people)
+  ranks equal with skills and output.
+- No notes browsing. Feeds stay optional. The dropout test still applies.
+- XP is spice, not meal: shown when asked, felt in the narration, never a chore.
 
 ## The goal (v1.0)
 
-1. Skill map + XP that moves from real doing
-2. `/proof` — your receipts, compiled on demand
-3. `/trajectory` — forecast toward goals, not just dates
-4. GitHub watcher — output becomes XP without you saying a word
-5. People layer — who you know, kept warm
+1. The companion voice: one persona, five modes
+2. The model of you: skills, output, people, obligations, life context
+3. GitHub watcher: output becomes XP, silently
+4. `/trajectory` + what-if: the oracle answers honestly
+5. `/proof`: the mirror shows receipts
 
 ## Principles
 
@@ -75,9 +71,9 @@ To copy this, friend 1 would have to abandon his foundation, not polish it.
 | Phase | Name | Output |
 |---|---|---|
 | 0 | Skeleton | Bot answers, stores, briefs (done) |
-| 1 | The mirror | Skill map, GitHub XP, `/score`, `/proof` |
-| 2 | The oracle | `/trajectory` toward goals, what-if |
-| 3 | The people | CRM lite, referral nudges |
+| 1 | The friend | Persona, life-context briefs, GitHub XP, `/score` |
+| 2 | Oracle + game master | `/trajectory`, what-if, bosses, quiz calibration |
+| 3 | Mirror + people | `/proof`, CRM lite |
 | 4 | Feeds + always-on | Side-quest importers, free hosting |
 
 Details in ROADMAP.md. Week-one scope in MVP.md. Parts in ARCHITECTURE.md.

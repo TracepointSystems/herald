@@ -1,23 +1,19 @@
 # Herald — MVP Scope
 
-**Goal:** the model is about YOU, not your semester.
-Test (the dropout test): would this feature exist if the user had no college?
-If not, it's friend-1 territory — cap it or cut it.
+**Goal:** one chat that feels like a person who knows you — with an engine
+no friend's bot has.
 
 ## In scope
 
-| Feature | The point |
+| Feature | Which mode |
 |---|---|
-| Capture: photo/text → filed | Model input |
-| `/add`, `/due` | Side-quest board. Capped, backgrounded |
-| `/quiz` + stored scores | Proves skill; calibrates the skill map |
-| GitHub watcher | Daily poll of your public activity → XP. The killer feature |
-| `/score` | Character sheet: skill XP, levels, streak |
-| `/proof` | "What did I do this month?" — receipts, compiled |
-| Morning briefing | Main quest (skills/output) first, side quests last |
-
-The GitHub watcher is the friend-killer: output becomes XP without you
-saying a word. No deadline API can produce that.
+| Persona: warm, funny, knows you | The friend |
+| Life context: UV + your plans → advice, not numbers | The friend |
+| Capture: photo/text → filed; `/add`, `/due` (side quests) | The aide |
+| GitHub watcher → silent XP | The game master |
+| `/score` — character sheet, on request | The game master |
+| `/quiz` — skill proof from your own notes | Oracle fuel |
+| Morning brief: main quest first, one life note, deadlines last | All modes |
 
 ## Out of scope (later, or never)
 
@@ -28,11 +24,11 @@ saying a word. No deadline API can produce that.
 
 ## Done-when checklist
 
-- [ ] A commit on GitHub appears as XP without you telling Herald
-- [ ] `/score` shows skill XP and levels that actually move
-- [ ] `/proof` answers "what did I do this month?" with real receipts
-- [ ] Morning briefing leads with your main quest; deadlines come last
-- [ ] `/quiz` scores shift the skill map
+- [ ] The morning brief reads like a friend wrote it, not an app
+- [ ] "what's the UV" gets advice with YOUR schedule in it, not a number
+- [ ] A GitHub commit earns XP without you saying a word
+- [ ] `/score` and `/quiz` work and feel like play
+- [ ] Deadlines show up, but never lead the message
 
 ## Setup
 
