@@ -16,6 +16,7 @@ A person who knows your life, tapping your shoulder.
 - Watches your GitHub. Commits earn XP without you telling it anything.
 - Speaks up on its own when it matters: a deadline closing in, a plan going stale.
 - Files whatever you send it: photos of handouts, deadlines, random notes. You never organize anything.
+- `/remember` tells it a fact about you, once. It never forgets.
 - `/quiz` builds a test from your own notes.
 - `/score` shows your XP and levels, when you care to look.
 - `/trajectory` reads your record and tells you where you're heading. *(phase 2)*
