@@ -1,0 +1,127 @@
+"""Offline smoke test — no API keys, no network. Run: python smoke_test.py"""
+import os
+import sys
+import tempfile
+
+# Point the data dir at a temp folder BEFORE importing store,
+# and force the missing-key path for the brain.
+TMP = tempfile.mkdtemp(prefix="herald-test-")
+os.environ["RADAR_DATA_DIR"] = TMP
+os.environ.pop("GEMINI_API_KEY", None)
+
+failures = []
+
+
+def check(name, fn):
+    try:
+        fn()
+        print(f"  ok  {name}")
+    except AssertionError as e:
+        failures.append(name)
+        print(f" FAIL {name}: {e}")
+    except Exception as e:
+        failures.append(name)
+        print(f" FAIL {name}: {type(e).__name__}: {e}")
+
+
+# --- store ---
+import store
+
+
+def t_init():
+    store.init()
+
+
+def t_add_deadline():
+    store.add_deadline("DBMS assignment", "2026-12-05", "DBMS")
+    rows = store.open_deadlines()
+    assert len(rows) == 1 and rows[0]["title"] == "DBMS assignment", rows
+
+
+def t_facts_stay_separate():
+    store.add_note("i tan easily", source="fact")
+    store.add_note("normalization chapter 4", source="text")
+    assert len(store.facts()) == 1
+    assert all(n["source"] != "fact" for n in store.recent_notes())
+
+
+def t_set_get_fact():
+    store.set_fact("chat_id", "123")
+    assert store.get_fact("chat_id") == "123"
+    store.set_fact("chat_id", "456")
+    assert store.get_fact("chat_id") == "456", "update failed"
+    assert store.get_fact("nope") is None
+
+
+# --- brain ---
+import brain
+
+
+def t_prompts_have_voice():
+    assert "friend" in brain.SYSTEM.lower()
+    assert "main quest" in brain.BRIEF.lower()
+
+
+def t_lazy_client_friendly_error():
+    try:
+        brain.client()
+        raise AssertionError("expected RuntimeError for missing key")
+    except RuntimeError as e:
+        assert "GEMINI_API_KEY" in str(e)
+
+
+# --- weather ---
+import weather
+
+
+class FakeResp:
+    def json(self):
+        return {
+            "hourly": {
+                "uv_index": [None, 6.2, 7.1],
+                "temperature_2m": [29.0, 31.5, None],
+            }
+        }
+
+
+def t_weather_parses_max():
+    orig = weather.requests.get
+    weather.requests.get = lambda *a, **k: FakeResp()
+    try:
+        uv, temp = weather.today()
+        assert uv == 7.1 and temp == 31.5, (uv, temp)
+    finally:
+        weather.requests.get = orig
+
+
+def t_weather_survives_failure():
+    def boom(*a, **k):
+        raise ConnectionError("no network")
+    orig = weather.requests.get
+    weather.requests.get = boom
+    try:
+        uv, temp = weather.today()
+        assert uv is None and temp is None
+    finally:
+        weather.requests.get = orig
+
+
+CHECKS = [
+    ("store.init", t_init),
+    ("store: add + list deadline", t_add_deadline),
+    ("store: facts stay out of notes", t_facts_stay_separate),
+    ("store: set/get/overwrite fact", t_set_get_fact),
+    ("brain: prompts carry the voice", t_prompts_have_voice),
+    ("brain: missing key = friendly error", t_lazy_client_friendly_error),
+    ("weather: parses max uv + temp", t_weather_parses_max),
+    ("weather: survives network failure", t_weather_survives_failure),
+]
+
+if __name__ == "__main__":
+    print(f"Herald smoke test (data dir: {TMP})")
+    for name, fn in CHECKS:
+        check(name, fn)
+    if failures:
+        print(f"\n{len(failures)} FAILED: {', '.join(failures)}")
+        sys.exit(1)
+    print(f"\nAll {len(CHECKS)} checks passed.")
