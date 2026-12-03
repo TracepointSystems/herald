@@ -100,7 +100,16 @@ async def cmd_brief(update, context):
 async def on_photo(update, context):
     f = await update.message.photo[-1].get_file()
     data = bytes(await f.download_as_bytearray())
-    text = await asyncio.to_thread(brain.read_photo, data)
+    try:
+        text = await asyncio.to_thread(brain.read_photo, data)
+    except Exception:
+        caption = (update.message.caption or "").strip()
+        store.add_note(f"[photo, unread] {caption}".strip(), source="photo")
+        await update.message.reply_text(
+            "Filed it, but this brain can't read images yet. "
+            "Tell me in words if something in it matters."
+        )
+        return
     store.add_note(text, source="photo")
     await update.message.reply_text("Read it and stored it:\n" + text[:500])
 
