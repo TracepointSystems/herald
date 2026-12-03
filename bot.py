@@ -118,6 +118,11 @@ async def job_brief(context: ContextTypes.DEFAULT_TYPE):
 
 
 def main():
+    missing = [k for k in ("TELEGRAM_BOT_TOKEN", "GEMINI_API_KEY") if not os.getenv(k)]
+    if missing:
+        print(f"Missing in {DATA_DIR / '.env'}: {', '.join(missing)}")
+        print("Fill them in, then run again.")
+        return
     store.init()
     app = ApplicationBuilder().token(os.environ["TELEGRAM_BOT_TOKEN"]).build()
 

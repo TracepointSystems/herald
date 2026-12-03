@@ -4,8 +4,20 @@ import os
 from google import genai
 from google.genai import types
 
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 MODEL = "gemini-2.5-flash"
+
+_client = None
+
+
+def client():
+    """Lazy: built on first call, so a missing key fails with a clear message."""
+    global _client
+    if _client is None:
+        key = os.environ.get("GEMINI_API_KEY")
+        if not key:
+            raise RuntimeError("GEMINI_API_KEY is not set. Check D:\\RADAR-DATA\\.env")
+        _client = genai.Client(api_key=key)
+    return _client
 
 SYSTEM = """You are Herald — one companion who knows the whole user.
 You have a living picture of them: deadlines, notes, facts about their life,
@@ -36,18 +48,18 @@ PHOTO_PROMPT = (
 
 def chat(user_text, context):
     prompt = f"{SYSTEM}\nWHAT YOU KNOW:\n{context}\n\nUSER: {user_text}"
-    r = client.models.generate_content(model=MODEL, contents=prompt)
+    r = client().models.generate_content(model=MODEL, contents=prompt)
     return r.text
 
 
 def brief(context):
     prompt = f"{SYSTEM}\n{BRIEF}\nWHAT YOU KNOW:\n{context}"
-    r = client.models.generate_content(model=MODEL, contents=prompt)
+    r = client().models.generate_content(model=MODEL, contents=prompt)
     return r.text
 
 
 def read_photo(image_bytes, mime_type="image/jpeg"):
-    r = client.models.generate_content(
+    r = client().models.generate_content(
         model=MODEL,
         contents=[
             PHOTO_PROMPT,
