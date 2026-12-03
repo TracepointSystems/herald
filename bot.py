@@ -24,10 +24,13 @@ import weather
 
 
 def context_block():
-    lines = ["OPEN DEADLINES:"]
+    lines = ["FACTS ABOUT THEM:"]
+    fs = store.facts()
+    lines += [f"- {f['content']}" for f in fs] or ["- none yet"]
+    lines.append("SIDE QUESTS (deadlines):")
     rows = store.open_deadlines()
     lines += [f"- {d['title']} ({d['course']}) due {d['due']}" for d in rows] or ["- none"]
-    lines.append("RECENT NOTES:")
+    lines.append("RECENT MATERIAL:")
     notes = store.recent_notes()
     lines += [f"- {n['content'][:200]}" for n in notes] or ["- none"]
     return "\n".join(lines)
