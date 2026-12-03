@@ -7,7 +7,7 @@ import tempfile
 # and force the missing-key path for the brain.
 TMP = tempfile.mkdtemp(prefix="herald-test-")
 os.environ["RADAR_DATA_DIR"] = TMP
-os.environ.pop("GEMINI_API_KEY", None)
+os.environ.pop("BRAIN_API_KEY", None)
 
 failures = []
 
@@ -67,7 +67,7 @@ def t_lazy_client_friendly_error():
         brain.client()
         raise AssertionError("expected RuntimeError for missing key")
     except RuntimeError as e:
-        assert "GEMINI_API_KEY" in str(e)
+        assert "BRAIN_API_KEY" in str(e)
 
 
 # --- weather ---
