@@ -27,10 +27,13 @@ def context_block():
     lines = [f"NOW: {datetime.datetime.now().strftime('%A, %Y-%m-%d %H:%M')}"]
     uv_now, uv_max, temp_max = weather.today()
     if uv_max is not None:
-        w = f"WEATHER TODAY: max UV {uv_max:.0f}, max temp {temp_max:.0f}C"
-        if uv_now is not None:
-            w += f", UV right now {uv_now:.0f}"
-        lines.append(w + ".")
+        if uv_now is not None and uv_now <= 0:
+            w = f"WEATHER: night there now, UV 0. Day's max UV {uv_max:.0f}, max temp {temp_max:.0f}C."
+        elif uv_now is not None:
+            w = f"WEATHER: UV right now {uv_now:.0f} (day max {uv_max:.0f}), max temp {temp_max:.0f}C."
+        else:
+            w = f"WEATHER TODAY: max UV {uv_max:.0f}, max temp {temp_max:.0f}C."
+        lines.append(w)
     lines.append("FACTS ABOUT THEM:")
     fs = store.facts()
     lines += [f"- {f['content']}" for f in fs] or ["- none yet"]
