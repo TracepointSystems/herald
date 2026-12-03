@@ -1,52 +1,64 @@
-# Radar — Master Plan
+# Herald — Master Plan
 
-**One line:** a chief of staff in your pocket. It scans your life, so you don't have to.
+**One line:** their bots remind you and store things. Herald gets you through the week.
 
-## The idea
+## The two projects we are NOT
 
-Not a store. Not a search box. A Telegram assistant that holds everything about you —
-deadlines, notes, schedule, weather, projects, habits — and finds the **connections**
-between them before you ask.
-
-> "UV hits 7 by 11am, and your cricket is at 4 — you're fine. DBMS due Friday, 0% started.
-> Your week-4 notes cover it. Free slot tonight 7–9. Block it?"
-
-That one message fuses five data sources into a judgment. That is the product.
-
-## Why it is not a mixture of the two friend-projects
-
-| | Theirs | Radar |
+| | Friend 1 (feed) | Friend 2 (cabinet) |
 |---|---|---|
-| Direction | You pull, it gives | It pushes, you react |
-| Data | One type (deadlines OR notes) | All types, fused |
-| Value | Retrieval | Judgment + pattern-spotting |
-| Personality | None | Knows you cram, plans around it |
+| Flow | Classroom/WhatsApp in, pings out | Notes in, links out |
+| You still | Plan, start, finish, remember alone | Read, revise, organize alone |
+| Ceiling | You don't miss a date | You don't lose a file |
+
+Both move data from A to B. Neither touches what happens after you know.
+
+## Herald's bet
+
+Knowing what's due was never the hard part. Doing it is.
+Herald owns the gap between knowing and doing:
+
+**Capture → Plan → Act → Follow up**
+
+1. **Capture** — throw anything at the chat: photo of a handout, a forward,
+   "math test friday". Herald files it. You never open a second app.
+2. **Plan** — deadlines + free time + your track record → one instruction:
+   "DBMS tonight 7–9, your week-4 notes cover it." Not a ping list; a decision.
+3. **Act** — Herald works with you: quizzes you from YOUR notes, drafts the
+   assignment skeleton, summarizes the 60 unread class messages.
+   This is the part neither friend has.
+4. **Follow up** — after every deadline: "did you submit?" Slippage tracked,
+   timing learned, tomorrow's nudge adjusted. Notifications become outcomes.
+
+## Hard rules (these keep us different)
+
+- Feeds (Classroom, WhatsApp) are optional late-phase inputs, never the product.
+  If friend 1 could build it with one API, it is not a Herald feature.
+- No notes browsing, ever. Notes are fuel for quizzes, drafts and context —
+  not a place you visit. That is friend 2's whole project and we leave it to him.
+- Every feature must close a loop, not move data.
 
 ## The goal (v1.0)
 
-1. **Morning brief** — UV, today's deadlines, one nudge. Proactive, not asked.
-2. **Evening debrief** — what slipped, what it moved, what it noticed.
-3. **Quiz mode** — questions generated from YOUR notes, weak spots repeated.
-4. **Group intel** — deadlines and notes harvested from class chats and Classroom.
-5. **Project awareness** — knows what you're building, notices when you stall.
-6. **Habit model** — learns your patterns, times its nudges to them.
+1. Chat-only capture: photo, forward, text
+2. Daily plan, not a reminder list
+3. Prep mode: quizzes + drafts from your own material
+4. Follow-up loop with a weekly scorecard
+5. Habit model: knows when you work, warns at your moment
 
 ## Principles
 
-- **Laptop-first.** Polling bot, no server, no hosting bill. Runs on 8 GB RAM.
-- **API brain.** Gemini free tier. Reads text AND photos — no separate OCR.
-- **Free everything.** Open-Meteo for weather, SQLite for memory, no keys beyond two.
-- **Your data stays yours.** One local SQLite file. Nothing leaves except the API call.
+- Laptop-first. Polling bot, Gemini free tier, ~500 MB RAM, no server.
+- Two folders on D: `D:\RADAR` (code), `D:\RADAR-DATA` (keys + database).
+- Your data stays local: one SQLite file.
 
 ## Phases
 
 | Phase | Name | Output |
 |---|---|---|
-| 0 | Skeleton | Bot answers, stores, briefs. (this scaffold) |
-| 1 | Smart core | Plain-language dates, /done, better memory |
-| 2 | Feeds | Google Classroom sync, WhatsApp group ingest |
-| 3 | Proactive | Evening debrief, habit tracking, nudge timing |
-| 4 | Study brain | Quiz mode, exam countdowns, note-to-test |
-| Later | Always-on | Free hosting (Oracle tier / Raspberry Pi), persona |
+| 0 | Skeleton | Bot answers, stores, briefs (done) |
+| 1 | The loop | /quiz, follow-up + scorecard, /done |
+| 2 | Knows you | Habit timing, stall detection, evening debrief |
+| 3 | Feeds (optional inputs) | Classroom sync, WhatsApp export ingest |
+| 4 | Always-on | Free hosting, persona dial |
 
-Details in ROADMAP.md. Scope of phase 0–1 in MVP.md. Parts in ARCHITECTURE.md.
+Details in ROADMAP.md. Week-one scope in MVP.md. Parts in ARCHITECTURE.md.

@@ -1,35 +1,27 @@
-# Radar — Roadmap
+# Herald — Roadmap
 
-## Phase 0 — Skeleton ✅ (this scaffold)
+## Phase 0 — Skeleton ✅
 Bot runs, stores deadlines/notes, reads photos, sends a morning brief.
-Exit: every box in MVP.md ticked.
+Exit: setup steps in MVP.md all pass.
 
-## Phase 1 — Smart core
-- Add deadlines in plain words: "math test next friday" → parsed, stored
-- `/done <name>` marks a deadline complete
-- Brain sees due-date countdowns ("due in 2 days") not raw dates
-- `/remember` for facts about you (gym time, subjects, weak spots)
-Exit: a week of real use without touching the database by hand.
+## Phase 1 — The loop (the friend-killers)
+- `/quiz` — questions from YOUR notes; missed questions come back reworded
+- Follow-up — after each deadline, "did you submit?"; `/done` marks early
+- Scorecard — `/score`: done vs slipped this week
+Exit: notes become exams, pings become outcomes. Demo this.
 
-## Phase 2 — Feeds
-- Google Classroom API: courses, assignments, due dates → auto-imported
-- WhatsApp: group chat export → Gemini pulls out dates and tasks → you confirm
-- `/radar` command: everything on your plate, ranked by urgency
-Exit: you stop entering deadlines by hand.
-
-## Phase 3 — Proactive
-- Evening debrief: what slipped, what it rescheduled
-- Nudge timing: learns you start work late, warns earlier for hard subjects
+## Phase 2 — Knows you
+- Habit timing: learns when you actually start work, times nudges to match
 - Stall detection: "you haven't touched X in 5 days"
-Exit: Radar messages you first more often than you message it.
+- Evening debrief: what slipped, what moved, one observation
+Exit: Herald messages you first more often than you message it.
 
-## Phase 4 — Study brain
-- Quiz mode: questions from YOUR notes, missed ones come back reworded
-- Note search with embeddings (small local model, ~200 MB)
-- Exam countdowns with auto study-plan blocks
-Exit: notes stop being storage and start being material.
+## Phase 3 — Feeds (optional inputs, never the product)
+- Google Classroom API: auto-import assignments
+- WhatsApp group export → Gemini pulls out dates and tasks → you confirm
+Exit: you stop typing deadlines by hand.
 
-## Later — Always-on
+## Phase 4 — Always-on
 - Free hosting: Oracle Cloud free tier or a Raspberry Pi
 - Persona dial: how much wit, how much nag
-- Friends' instances: one Radar per person, shared class facts
+Exit: Herald runs while your laptop is shut.

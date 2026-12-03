@@ -1,7 +1,8 @@
-# Radar 👻📡
+# Herald
 
-A chief of staff in your pocket. Telegram bot that knows your deadlines,
-notes, schedule and weather — and connects them before you ask.
+Their bots remind you and store things. Herald gets you through the week.
+Throw everything at the chat — it files it, turns your notes into quizzes,
+plans your day against your free time, and follows up until it's done.
 
 > "UV hits 7 by 11am. DBMS due Friday, 0% started. Your week-4 notes cover it.
 > Free slot tonight 7–9. Block it?"

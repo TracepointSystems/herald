@@ -1,35 +1,34 @@
-# Radar — MVP Scope
+# Herald — MVP Scope
 
-**Goal:** useful in week one. Everything else waits.
+**Goal:** visibly different from both friends in week one.
+Test: if a friend could build it with one API, it is not in the MVP.
 
 ## In scope
 
-| Feature | How |
+| Feature | Why it is different |
 |---|---|
-| Chat with memory | Free text → Gemini, with your deadlines + notes as context |
-| Add a deadline | `/add DBMS assignment | 2026-12-05 | DBMS` |
-| List deadlines | `/due` |
-| Save a note | `/note anything worth remembering` |
-| Photo → note | Send a photo of a handout; Gemini reads it, Radar stores it |
-| Morning brief | 8:00 daily: UV + open deadlines, written by the brain |
-| On-demand brief | `/brief` anytime |
+| Chat capture: photo/text → filed | Input only; you never browse |
+| `/add`, `/due` | Table stakes, kept minimal |
+| Morning plan | Deadlines + UV + free time → one instruction |
+| `/quiz` | 5 questions from YOUR notes; missed ones return reworded |
+| Follow-up | "Did you submit?" after each deadline; score tracked |
 
-## Out of scope (later phases)
+The last two are the whole point:
+notes become exams (beats the cabinet), pings become outcomes (beats the feed).
 
-- WhatsApp group scraping
-- Google Classroom sync
-- Quiz mode
-- Habit tracking, evening debrief
-- Hosting / 24-7 uptime
+## Out of scope (later, or never)
+
+- Google Classroom / WhatsApp sync — friend 1's whole project; late-phase optional input
+- Notes browsing or search UI — friend 2's whole project; never
+- Hosting, habits, multiplayer
 
 ## Done-when checklist
 
-- [ ] `python bot.py` runs with no errors
-- [ ] `/add` then `/due` shows the deadline
-- [ ] Free-text question ("what's due this week?") gets a smart answer
-- [ ] A photo of a handwritten note comes back as stored text
-- [ ] `/brief` returns UV + deadlines in one message
-- [ ] Morning brief arrives by itself at 8:00
+- [ ] Photo of a handout comes back filed as a note
+- [ ] `/quiz` makes 5 questions from stored notes and re-asks a missed one
+- [ ] After a deadline passes, Herald asks "submitted?" and keeps score
+- [ ] Morning brief reads like an instruction, not a list
+- [ ] Free-text chat still works with full context
 
 ## Setup
 
