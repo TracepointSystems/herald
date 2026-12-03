@@ -1,18 +1,21 @@
 # Herald
 
-Most chatbots wait for questions. Herald keeps track of your life and speaks first.
+Most chatbots wait for questions. This one texts you first.
 
-> You: whats the uv rn
-> Herald: 6. You'll get tanned. Football's at 4 anyway — leave after 3, it drops to 2.
+> **Herald, 7:58 am**
+> UV hits 7 by 11, and your football's at 4 — leave after 3, it drops to 2.
+> DBMS due Friday, 0% started. Tonight 7–9 is free. Take it.
 
-It can say that because your deadlines, notes, GitHub activity, schedule and
-weather all live in one place, and everything it says comes out of that one picture.
+It keeps your deadlines, notes, GitHub, schedule and weather in one picture,
+and pings you when something in that picture needs you. Not a feed you go check.
+A person who knows your life, tapping your shoulder.
 
 ## What it does
 
-- Files whatever you send it: photos of handouts, deadlines, random notes. You never organize anything.
 - Sends one message each morning: today's plan, plus one thing about your actual life.
 - Watches your GitHub. Commits earn XP without you telling it anything.
+- Speaks up on its own when it matters: a deadline closing in, a plan going stale.
+- Files whatever you send it: photos of handouts, deadlines, random notes. You never organize anything.
 - `/quiz` builds a test from your own notes.
 - `/score` shows your XP and levels, when you care to look.
 - `/trajectory` reads your record and tells you where you're heading. *(phase 2)*
