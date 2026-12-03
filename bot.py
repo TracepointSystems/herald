@@ -40,9 +40,9 @@ def make_brief():
     uv, temp = weather.today()
     lines = []
     if uv is not None:
-        lines.append(f"Weather: max UV {uv:.0f}, max temp {temp:.0f}C today.")
+        lines.append(f"WEATHER TODAY: max UV {uv:.0f}, max temp {temp:.0f}C.")
     lines.append(context_block())
-    return brain.chat("Give me my morning brief.", "\n".join(lines))
+    return brain.brief("\n".join(lines))
 
 
 async def cmd_start(update, context):
