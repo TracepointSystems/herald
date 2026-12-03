@@ -78,6 +78,7 @@ class FakeResp:
     def json(self):
         return {
             "hourly": {
+                "time": ["2026-01-01T10:00", "2026-01-01T11:00", "2026-01-01T12:00"],
                 "uv_index": [None, 6.2, 7.1],
                 "temperature_2m": [29.0, 31.5, None],
             }
@@ -88,8 +89,9 @@ def t_weather_parses_max():
     orig = weather.requests.get
     weather.requests.get = lambda *a, **k: FakeResp()
     try:
-        uv, temp = weather.today()
-        assert uv == 7.1 and temp == 31.5, (uv, temp)
+        uv_now, uv_max, temp_max = weather.today()
+        assert uv_now is None, "fake hours should not match the real hour"
+        assert uv_max == 7.1 and temp_max == 31.5, (uv_max, temp_max)
     finally:
         weather.requests.get = orig
 
@@ -100,8 +102,7 @@ def t_weather_survives_failure():
     orig = weather.requests.get
     weather.requests.get = boom
     try:
-        uv, temp = weather.today()
-        assert uv is None and temp is None
+        assert weather.today() == (None, None, None)
     finally:
         weather.requests.get = orig
 
