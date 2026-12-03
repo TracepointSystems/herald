@@ -1,0 +1,125 @@
+"""Radar — Telegram bot. Gathers context, hands judgment to the brain."""
+import asyncio
+import datetime
+import os
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from dotenv import load_dotenv
+
+DATA_DIR = Path(os.getenv("RADAR_DATA_DIR", r"D:\RADAR-DATA"))
+load_dotenv(DATA_DIR / ".env")
+
+from telegram.ext import (
+    ApplicationBuilder,
+    CommandHandler,
+    ContextTypes,
+    MessageHandler,
+    filters,
+)
+
+import brain
+import store
+import weather
+
+
+def context_block():
+    lines = ["OPEN DEADLINES:"]
+    rows = store.open_deadlines()
+    lines += [f"- {d['title']} ({d['course']}) due {d['due']}" for d in rows] or ["- none"]
+    lines.append("RECENT NOTES:")
+    notes = store.recent_notes()
+    lines += [f"- {n['content'][:200]}" for n in notes] or ["- none"]
+    return "\n".join(lines)
+
+
+def make_brief():
+    uv, temp = weather.today()
+    lines = []
+    if uv is not None:
+        lines.append(f"Weather: max UV {uv:.0f}, max temp {temp:.0f}C today.")
+    lines.append(context_block())
+    return brain.chat("Give me my morning brief.", "\n".join(lines))
+
+
+async def cmd_start(update, context):
+    store.set_fact("chat_id", str(update.effective_chat.id))
+    await update.message.reply_text(
+        "Radar online. I scan so you don't have to.\n"
+        "/add deadline | /due | /note | /brief -- or just talk to me."
+    )
+
+
+async def cmd_add(update, context):
+    parts = [p.strip() for p in " ".join(context.args).split("|")]
+    if len(parts) < 2:
+        await update.message.reply_text("Use: /add title | YYYY-MM-DD | course")
+        return
+    store.add_deadline(parts[0], parts[1], parts[2] if len(parts) > 2 else "")
+    await update.message.reply_text(f"On the radar: {parts[0]}, due {parts[1]}.")
+
+
+async def cmd_due(update, context):
+    rows = store.open_deadlines()
+    if not rows:
+        await update.message.reply_text("Nothing due. Suspiciously free.")
+        return
+    msg = "\n".join(f"- {r['title']} ({r['course']}) — {r['due']}" for r in rows)
+    await update.message.reply_text(msg)
+
+
+async def cmd_note(update, context):
+    text = " ".join(context.args).strip()
+    if not text:
+        await update.message.reply_text("Use: /note anything worth remembering")
+        return
+    store.add_note(text)
+    await update.message.reply_text("Noted.")
+
+
+async def cmd_brief(update, context):
+    text = await asyncio.to_thread(make_brief)
+    await update.message.reply_text(text)
+
+
+async def on_photo(update, context):
+    f = await update.message.photo[-1].get_file()
+    data = bytes(await f.download_as_bytearray())
+    text = await asyncio.to_thread(brain.read_photo, data)
+    store.add_note(text, source="photo")
+    await update.message.reply_text("Read it and stored it:\n" + text[:500])
+
+
+async def on_text(update, context):
+    reply = await asyncio.to_thread(brain.chat, update.message.text, context_block())
+    await update.message.reply_text(reply)
+
+
+async def job_brief(context: ContextTypes.DEFAULT_TYPE):
+    chat_id = store.get_fact("chat_id")
+    if chat_id:
+        text = await asyncio.to_thread(make_brief)
+        await context.bot.send_message(chat_id=int(chat_id), text=text)
+
+
+def main():
+    store.init()
+    app = ApplicationBuilder().token(os.environ["TELEGRAM_BOT_TOKEN"]).build()
+
+    app.add_handler(CommandHandler("start", cmd_start))
+    app.add_handler(CommandHandler("add", cmd_add))
+    app.add_handler(CommandHandler("due", cmd_due))
+    app.add_handler(CommandHandler("note", cmd_note))
+    app.add_handler(CommandHandler("brief", cmd_brief))
+    app.add_handler(MessageHandler(filters.PHOTO, on_photo))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
+
+    tz = ZoneInfo(os.getenv("TIMEZONE", "Asia/Kolkata"))
+    app.job_queue.run_daily(job_brief, time=datetime.time(hour=8, tzinfo=tz))
+
+    print("Radar is live. Ctrl+C to stop.")
+    app.run_polling()
+
+
+if __name__ == "__main__":
+    main()
