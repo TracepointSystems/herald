@@ -30,7 +30,7 @@ A person who knows your life, tapping your shoulder.
 ## Setup
 
 1. Telegram: `@BotFather` → `/newbot` → copy the token
-2. [Google AI Studio](https://aistudio.google.com) → free API key
+2. [Groq Console](https://console.groq.com) → sign in with GitHub → API Keys → Create (free)
 3. `pip install -r requirements.txt`
 4. Copy `.env.example` to `D:\RADAR-DATA\.env` and fill it in
 5. `python bot.py`, then send `/start` to your bot
