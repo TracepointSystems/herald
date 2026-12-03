@@ -20,7 +20,7 @@ It tracks invisibly and shows up as whichever mode the moment needs.
 ## The final form: one companion, five modes
 
 1. **The friend** — everyday life: sun, sport, sleep, people.
-   "UV is 6, you'll get tanned. Cricket's at 4 — you're fine till then."
+   "UV is 6, you'll get tanned. Football's at 4 — you're fine till then."
    Warm, funny, knows you.
 2. **The aide** — the admin you never see: deadlines filed, notes captured,
    briefs written. Mostly invisible.

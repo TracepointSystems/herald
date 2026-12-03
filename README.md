@@ -3,7 +3,7 @@
 A Telegram bot that knows your stuff and answers like a person.
 
 > You: whats the uv rn
-> Herald: 6. You'll get tanned. Cricket's at 4 anyway — leave after 3, it drops to 2.
+> Herald: 6. You'll get tanned. Football's at 4 anyway — leave after 3, it drops to 2.
 
 It can say that because your deadlines, notes, GitHub activity, schedule and
 weather all live in one place, and everything it says comes out of that one picture.
