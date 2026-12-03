@@ -33,7 +33,7 @@ no friend's bot has.
 ## Setup
 
 1. Telegram → `@BotFather` → `/newbot` → copy token
-2. [Google AI Studio](https://aistudio.google.com) → free API key
+2. [Groq Console](https://console.groq.com) → sign in with GitHub → API Keys → Create (free)
 3. `pip install -r requirements.txt`
 4. Copy `.env.example` to `D:\RADAR-DATA\.env`, fill in the values
    (add your GitHub username for the watcher)

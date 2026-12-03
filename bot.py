@@ -24,29 +24,38 @@ import weather
 
 
 def context_block():
-    lines = ["OPEN DEADLINES:"]
+    lines = [f"NOW: {datetime.datetime.now().strftime('%A, %Y-%m-%d %H:%M')}"]
+    uv_now, uv_max, temp_max = weather.today()
+    if uv_max is not None:
+        if uv_now is not None and uv_now <= 0:
+            w = f"WEATHER: night there now, UV 0. Day's max UV {uv_max:.0f}, max temp {temp_max:.0f}C."
+        elif uv_now is not None:
+            w = f"WEATHER: UV right now {uv_now:.0f} (day max {uv_max:.0f}), max temp {temp_max:.0f}C."
+        else:
+            w = f"WEATHER TODAY: max UV {uv_max:.0f}, max temp {temp_max:.0f}C."
+        lines.append(w)
+    lines.append("FACTS ABOUT THEM:")
+    fs = store.facts()
+    lines += [f"- {f['content']}" for f in fs] or ["- none yet"]
+    lines.append("SIDE QUESTS (deadlines):")
     rows = store.open_deadlines()
     lines += [f"- {d['title']} ({d['course']}) due {d['due']}" for d in rows] or ["- none"]
-    lines.append("RECENT NOTES:")
+    lines.append("RECENT MATERIAL:")
     notes = store.recent_notes()
     lines += [f"- {n['content'][:200]}" for n in notes] or ["- none"]
     return "\n".join(lines)
 
 
 def make_brief():
-    uv, temp = weather.today()
-    lines = []
-    if uv is not None:
-        lines.append(f"Weather: max UV {uv:.0f}, max temp {temp:.0f}C today.")
-    lines.append(context_block())
-    return brain.chat("Give me my morning brief.", "\n".join(lines))
+    return brain.brief(context_block())
 
 
 async def cmd_start(update, context):
     store.set_fact("chat_id", str(update.effective_chat.id))
     await update.message.reply_text(
         "Herald online. I track what you make, and where it's taking you.\n"
-        "/add deadline | /due | /note | /brief -- or just talk to me."
+        "/add deadline | /due | /note | /remember a fact | /brief\n"
+        "or just talk to me."
     )
 
 
@@ -56,7 +65,7 @@ async def cmd_add(update, context):
         await update.message.reply_text("Use: /add title | YYYY-MM-DD | course")
         return
     store.add_deadline(parts[0], parts[1], parts[2] if len(parts) > 2 else "")
-    await update.message.reply_text(f"On the radar: {parts[0]}, due {parts[1]}.")
+    await update.message.reply_text(f"Side quest logged: {parts[0]}, due {parts[1]}.")
 
 
 async def cmd_due(update, context):
@@ -77,6 +86,17 @@ async def cmd_note(update, context):
     await update.message.reply_text("Noted.")
 
 
+async def cmd_remember(update, context):
+    text = " ".join(context.args).strip()
+    if not text:
+        await update.message.reply_text(
+            "Use: /remember a fact about you — e.g. /remember i tan easily"
+        )
+        return
+    store.add_note(text, source="fact")
+    await update.message.reply_text("Locked in. I won't forget that one.")
+
+
 async def cmd_brief(update, context):
     text = await asyncio.to_thread(make_brief)
     await update.message.reply_text(text)
@@ -85,7 +105,16 @@ async def cmd_brief(update, context):
 async def on_photo(update, context):
     f = await update.message.photo[-1].get_file()
     data = bytes(await f.download_as_bytearray())
-    text = await asyncio.to_thread(brain.read_photo, data)
+    try:
+        text = await asyncio.to_thread(brain.read_photo, data)
+    except Exception:
+        caption = (update.message.caption or "").strip()
+        store.add_note(f"[photo, unread] {caption}".strip(), source="photo")
+        await update.message.reply_text(
+            "Filed it, but this brain can't read images yet. "
+            "Tell me in words if something in it matters."
+        )
+        return
     store.add_note(text, source="photo")
     await update.message.reply_text("Read it and stored it:\n" + text[:500])
 
@@ -103,6 +132,11 @@ async def job_brief(context: ContextTypes.DEFAULT_TYPE):
 
 
 def main():
+    missing = [k for k in ("TELEGRAM_BOT_TOKEN", "BRAIN_API_KEY") if not os.getenv(k)]
+    if missing:
+        print(f"Missing in {DATA_DIR / '.env'}: {', '.join(missing)}")
+        print("Fill them in, then run again.")
+        return
     store.init()
     app = ApplicationBuilder().token(os.environ["TELEGRAM_BOT_TOKEN"]).build()
 
@@ -110,6 +144,7 @@ def main():
     app.add_handler(CommandHandler("add", cmd_add))
     app.add_handler(CommandHandler("due", cmd_due))
     app.add_handler(CommandHandler("note", cmd_note))
+    app.add_handler(CommandHandler("remember", cmd_remember))
     app.add_handler(CommandHandler("brief", cmd_brief))
     app.add_handler(MessageHandler(filters.PHOTO, on_photo))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
@@ -117,7 +152,7 @@ def main():
     tz = ZoneInfo(os.getenv("TIMEZONE", "Asia/Kolkata"))
     app.job_queue.run_daily(job_brief, time=datetime.time(hour=8, tzinfo=tz))
 
-    print("Radar is live. Ctrl+C to stop.")
+    print("Herald is live. Ctrl+C to stop.")
     app.run_polling()
 
 
