@@ -45,7 +45,7 @@ def make_brief():
 async def cmd_start(update, context):
     store.set_fact("chat_id", str(update.effective_chat.id))
     await update.message.reply_text(
-        "Herald online. I scan so you don't have to.\n"
+        "Herald online. I track what you make, and where it's taking you.\n"
         "/add deadline | /due | /note | /brief -- or just talk to me."
     )
 

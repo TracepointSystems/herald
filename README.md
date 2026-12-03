@@ -1,37 +1,41 @@
 # Herald
 
-Every student bot is a pipe: deadlines flow in, pings flow out.
-Herald is not a pipe. It's a **flight simulator for your semester** —
-it shows you where you're heading, lets you play what-if,
-and turns getting there into a game you want to win.
+Deadline bots watch what college demands of you.
+Herald watches what you're **becoming**.
 
-## How it plays
+It keeps a living model of you — your skills, your shipped work, your people —
+forecasts where you're heading, and turns progress into a game.
 
-1. **Capture** — throw anything at the chat: photo of a handout, a forward,
-   "math test friday". It becomes game state.
-2. **Trajectory** — `/trajectory` reads your record (deadlines, submissions,
-   quiz scores) and forecasts each subject: current pace → likely outcome.
-3. **What-if** — "what if I take the fest weekend off?" → the cascade,
-   the cost, the recovery plan.
-4. **The game** — deadlines are bosses with HP. Submissions and quiz wins
-   grant XP. `/score` is your character sheet.
+## The three jobs
+
+1. **The mirror** — your living record. "What did I do this semester?"
+   answered with receipts: work shipped, problems solved, skills gained.
+2. **The forecast** — `/trajectory` toward real goals: placement season,
+   skill targets. "At this pace you arrive with 40 DSA problems and no
+   shipped project. Here is the gap."
+3. **The game** — XP for output, not obedience: commits, shipped projects,
+   quiz wins. Bosses are exams, interviews and milestones.
 
 ## What it deliberately is not
 
-- **Not a deadline feed.** A feed tells you what's due. Herald shows you what happens next.
-- **Not a notes cabinet.** Notes here are XP fuel — they become quizzes,
-  and quizzes calibrate your forecast.
+- **Not a deadline feed.** Deadlines are side quests here — capped, backgrounded,
+  never the main quest.
+- **Not a notes cabinet.** Notes are XP fuel and quiz material, nothing more.
+- **Not college software.** Its data comes from what you DO — GitHub, quizzes,
+  check-ins — not from what institutions announce. If you dropped out tomorrow,
+  Herald would still have plenty to say.
 
 ## Commands
 
 | Command | Does |
 |---|---|
-| `/add title \| YYYY-MM-DD \| course` | Put a boss on the board |
-| `/due` | Bosses standing, with HP |
+| `/add title \| YYYY-MM-DD \| course` | Log a side quest |
+| `/due` | Side quests standing |
 | `/note text` | File material, never organize it |
-| `/quiz` | Training grounds: exam from your own notes *(phase 1)* |
-| `/trajectory` | Where you're heading, per subject *(phase 1)* |
-| `/score` | Your character sheet *(phase 1)* |
+| `/quiz` | Prove a skill; calibrates your map *(phase 1)* |
+| `/score` | Character sheet: XP, levels, streak *(phase 1)* |
+| `/proof` | Your receipts, compiled *(phase 1)* |
+| `/trajectory` | Where you're heading, per goal *(phase 2)* |
 | `/brief` | Today's quest briefing, on demand |
 | *(any photo)* | Read, filed, quizzable |
 
@@ -39,7 +43,7 @@ and turns getting there into a game you want to win.
 
 | File | Inside |
 |---|---|
-| `PLAN.md` | The foundation, the three pillars, the hard rules |
+| `PLAN.md` | The model of you, the three jobs, the hard rules |
 | `MVP.md` | Week-one scope + checklist |
 | `ARCHITECTURE.md` | Parts, data flow, RAM budget |
 | `ROADMAP.md` | Phase 0 → always-on |
@@ -48,7 +52,7 @@ and turns getting there into a game you want to win.
 
 ```powershell
 pip install -r requirements.txt
-copy .env.example D:\RADAR-DATA\.env   # fill in your two keys
+copy .env.example D:\RADAR-DATA\.env   # fill in your keys + GitHub username
 python bot.py
 ```
 

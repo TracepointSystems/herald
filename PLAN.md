@@ -1,88 +1,83 @@
 # Herald — Master Plan
 
-**One line:** a flight simulator for your semester. It shows you where you're
-heading, lets you play what-if, and turns getting there into a game you want to win.
+**One line:** deadline bots watch what college demands of you. Herald watches what you're becoming.
 
-## Why the old foundation was wrong
+## The 30% problem
 
-Every student bot — both friends' included — stands on the same foundation:
-**information flow**. Data comes in from somewhere (Classroom, WhatsApp, a notes
-folder) and the bot's job is to move it to you. A pipe with a nice voice is
-still a pipe. Any feature built on that foundation can be copied in a weekend.
+Both friends' bots — and our first drafts — model the same thing: **the semester**.
+Deadlines, notes, submissions. Change the wrapper (assistant, simulator, game)
+and it's still college admin underneath. Same domain, same data, same smell.
 
-But you already roughly know when your deadlines are, and knowing doesn't move you.
-The real problems are different: you can't see consequences until they arrive,
-and doing the work is boring.
+The 70% move: keep the engine (model + forecast + game), change its subject.
+Herald doesn't model your semester. **It models you.**
 
-## The new foundation
+## The model of you
 
-Herald keeps a **living model of your semester** — and everything it does is
-reasoning or play over that model. Three pillars:
+| Layer | What it holds | Fed by |
+|---|---|---|
+| Skills | Skill map, XP per skill | Quizzes, check-ins |
+| Output | Everything you ship | GitHub, photos, "I made X" |
+| People | Professors, seniors, teammates | Chat capture |
+| Obligations | Deadlines — side quests only | `/add`, optional feeds |
 
-1. **Trajectory** — every deadline, submission and quiz score updates the model.
-   Ask "where am I heading?" and get a per-subject forecast: current pace →
-   likely outcome. A pipe can't answer this. A pipe has no model.
+Friend 1's data comes from institutions. Friend 2's comes from files.
+Herald's data comes from what you **do**. If you dropped out tomorrow, their
+bots would have nothing left to say. Herald still has your skills, your output,
+your people. That is the 70%.
 
-2. **What-if** — "What if I take the fest weekend off?" Herald plays the
-   semester forward and shows the cascade: what slips, what it costs, and the
-   recovery plan. A simulator, not a reminder.
+## The three jobs
 
-3. **The game** — deadlines are bosses with HP (days left). Submissions and quiz
-   wins grant XP. Each subject is a skill tree. The morning message is a quest
-   briefing. Streaks punish slacking before the grade does.
+1. **The mirror** — your living record. "What did I do this semester?" answered
+   with receipts: work shipped, problems solved, skills gained. A portfolio
+   that's always current because it's built from events, not memory.
+2. **The forecast** — `/trajectory` toward real goals: placement season, skill
+   targets. "At this pace you hit placements with 40 DSA problems and no shipped
+   project. Here is the gap." Deadlines are weather, not the forecast.
+3. **The game** — XP for output, not obedience: commits, shipped projects, quiz
+   wins, promises kept to people. Bosses are exams, interviews and milestones.
+   Deadlines are side quests.
 
 ## What the friends' projects are, in this frame
 
-| | Their foundation | Herald's foundation |
+| | Their model | Question answered |
 |---|---|---|
-| Friend 1 | Information: what's due | Consequence: what happens if you keep this up |
-| Friend 2 | Location: where the notes are | Capability: how ready you actually are |
+| Friend 1 | Your deadlines | What does college want? |
+| Friend 2 | Your notes | Where is my material? |
+| Herald | **You** | Who am I becoming, and am I winning? |
 
-They answer *what* and *where*. Herald answers *what happens* and *am I winning*.
-To copy it, they'd have to rebuild from the foundation up.
-
-## What carries over — and what it becomes
-
-| Was (pipe thinking) | Becomes (model thinking) |
-|---|---|
-| Photo/notes capture | Game state feeding the model |
-| `/quiz` | Training grounds; scores calibrate subject risk |
-| Follow-up ("did you submit?") | Game events: XP granted, or a failed quest |
-| Morning brief | Quest briefing from the game master |
-| Habit timing | Makes the trajectory honest |
+To copy this, friend 1 would have to abandon his foundation, not polish it.
 
 ## Hard rules
 
-- Feeds (Classroom, WhatsApp) stay optional late-phase inputs.
-  The product is the model, not the pipe.
-- No notes browsing, ever. Notes are XP fuel.
-- Forecasts are honest: judgment over your real record, never fake precision.
-- The game serves the outcome, not the reverse. A mechanic that doesn't
-  change behavior gets cut.
+- College admin is a side quest: never more than a supporting line in any briefing.
+- Data from doing, not institutions: GitHub, quizzes, check-ins before Classroom APIs.
+- Feeds stay optional late-phase side-quest importers.
+- No notes browsing. Notes are XP fuel and quiz material.
+- **The dropout test:** would this feature exist if the user had no college?
+  If not, it ships capped or not at all.
 
 ## The goal (v1.0)
 
-1. `/trajectory` — where you're heading, per subject, narrated straight
-2. What-if — play the semester forward before you live it
-3. XP + character sheet — `/score` shows your build
-4. Boss deadlines with HP, quest briefings
-5. Quiz-driven calibration: the model knows how ready you are
+1. Skill map + XP that moves from real doing
+2. `/proof` — your receipts, compiled on demand
+3. `/trajectory` — forecast toward goals, not just dates
+4. GitHub watcher — output becomes XP without you saying a word
+5. People layer — who you know, kept warm
 
 ## Principles
 
 - Laptop-first. Polling bot, Gemini free tier, ~500 MB RAM, no server.
 - Two folders on D: `D:\RADAR` (code), `D:\RADAR-DATA` (keys + database).
 - Your data stays local: one SQLite file.
-- The name fits the job: a herald announces what's *coming*.
 
 ## Phases
 
 | Phase | Name | Output |
 |---|---|---|
 | 0 | Skeleton | Bot answers, stores, briefs (done) |
-| 1 | The oracle | `/trajectory`, what-if, XP + `/score`, quiz calibration |
-| 2 | The game master | Bosses, streaks, check-ins, evening debrief |
-| 3 | Feeds (optional inputs) | Classroom sync, WhatsApp export ingest |
-| 4 | Always-on | Free hosting, persona dial |
+| 1 | The mirror | Skill map, GitHub XP, `/score`, `/proof` |
+| 2 | The oracle | `/trajectory` toward goals, what-if |
+| 3 | The people | CRM lite, referral nudges |
+| 4 | Feeds + always-on | Side-quest importers, free hosting |
 
 Details in ROADMAP.md. Week-one scope in MVP.md. Parts in ARCHITECTURE.md.
