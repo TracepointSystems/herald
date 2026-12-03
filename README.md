@@ -1,64 +1,42 @@
 # Herald
 
-One companion who knows the whole you.
+A Telegram bot that knows your stuff and answers like a person.
 
-Sometimes your game master. Sometimes your oracle. Sometimes just the friend
-who says *"UV is 6, you'll get tanned — don't go out till 4."*
+> You: whats the uv rn
+> Herald: 6. You'll get tanned. Cricket's at 4 anyway — leave after 3, it drops to 2.
 
-## The five modes
+It can say that because your deadlines, notes, GitHub activity, schedule and
+weather all live in one place, and everything it says comes out of that one picture.
 
-1. **The friend** — everyday life: sun, sport, sleep, people. Warm, funny, knows you.
-2. **The aide** — files your deadlines and notes invisibly. Never asks you to organize.
-3. **The game master** — bosses, quests, XP when you need a push. Fun, not guilt.
-4. **The oracle** — `/trajectory`, what-if. Honest answers to big questions.
-5. **The mirror** — `/proof`: your receipts, always current.
+## What it does
 
-One brain, one memory, one chat. The modes are moods, not apps.
+- Files whatever you send it: photos of handouts, deadlines, random notes. You never organize anything.
+- Sends one message each morning: today's plan, plus one thing about your actual life.
+- Watches your GitHub. Commits earn XP without you telling it anything.
+- `/quiz` builds a test from your own notes.
+- `/score` shows your XP and levels, when you care to look.
+- `/trajectory` reads your record and tells you where you're heading. *(phase 2)*
 
-## Why it's not the other bots
+## What it won't do
 
-- **Not a deadline feed.** Deadlines are side quests — they never lead the message.
-- **Not a notes cabinet.** Notes are fuel for quizzes, never a place you browse.
-- **Not a productivity app.** You never maintain it. It tracks you invisibly
-  and shows up as a person. The system serves you, not the reverse.
+- Nag you about deadlines. They show up in the morning message, that's all.
+- Let you "browse" notes. Notes exist to be quizzed from, not organized.
+- Shame you about streaks. No guilt mechanics.
 
-## The engine underneath
+## Setup
 
-A living model of you: skills, output, people, obligations, life context.
-That's why the friend mode works — "you'll get tanned" only lands if it knows
-your skin, your schedule AND the sun. Deadline bots model your semester.
-Herald models you.
+1. Telegram: `@BotFather` → `/newbot` → copy the token
+2. [Google AI Studio](https://aistudio.google.com) → free API key
+3. `pip install -r requirements.txt`
+4. Copy `.env.example` to `D:\RADAR-DATA\.env` and fill it in
+5. `python bot.py`, then send `/start` to your bot
 
-## Commands
-
-| Command | Does |
-|---|---|
-| `/add title \| YYYY-MM-DD \| course` | Log a side quest |
-| `/due` | Side quests standing |
-| `/note text` | File material, never organize it |
-| `/quiz` | Prove a skill from your own notes *(phase 2)* |
-| `/score` | Character sheet: XP, levels, streak *(phase 1)* |
-| `/proof` | Your receipts, compiled *(phase 3)* |
-| `/trajectory` | Where you're heading *(phase 2)* |
-| `/brief` | Today's briefing, on demand |
-| *(any photo)* | Read, filed, quizzable |
+Code lives in `D:\RADAR`, keys and database in `D:\RADAR-DATA`.
+Runs on a laptop: polling bot, Gemini free tier, ~500 MB RAM, no server.
 
 ## Docs
 
-| File | Inside |
-|---|---|
-| `PLAN.md` | The five modes, the engine, the hard rules |
-| `MVP.md` | Week-one scope + checklist |
-| `ARCHITECTURE.md` | Parts, data flow, RAM budget |
-| `ROADMAP.md` | Phase 0 → always-on |
-
-## Run it
-
-```powershell
-pip install -r requirements.txt
-copy .env.example D:\RADAR-DATA\.env   # fill in your keys + GitHub username
-python bot.py
-```
-
-Code lives in `D:\RADAR`, keys + database in `D:\RADAR-DATA`.
-Laptop-first: polling bot, Gemini free tier, ~500 MB RAM, no server.
+- `PLAN.md` — the idea and the rules
+- `MVP.md` — week-one scope and checklist
+- `ARCHITECTURE.md` — parts and data flow
+- `ROADMAP.md` — phases to v1.0
