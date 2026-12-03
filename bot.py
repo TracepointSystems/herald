@@ -77,6 +77,17 @@ async def cmd_note(update, context):
     await update.message.reply_text("Noted.")
 
 
+async def cmd_remember(update, context):
+    text = " ".join(context.args).strip()
+    if not text:
+        await update.message.reply_text(
+            "Use: /remember a fact about you — e.g. /remember i tan easily"
+        )
+        return
+    store.add_note(text, source="fact")
+    await update.message.reply_text("Locked in. I won't forget that one.")
+
+
 async def cmd_brief(update, context):
     text = await asyncio.to_thread(make_brief)
     await update.message.reply_text(text)
@@ -110,6 +121,7 @@ def main():
     app.add_handler(CommandHandler("add", cmd_add))
     app.add_handler(CommandHandler("due", cmd_due))
     app.add_handler(CommandHandler("note", cmd_note))
+    app.add_handler(CommandHandler("remember", cmd_remember))
     app.add_handler(CommandHandler("brief", cmd_brief))
     app.add_handler(MessageHandler(filters.PHOTO, on_photo))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
