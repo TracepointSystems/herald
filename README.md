@@ -1,22 +1,50 @@
 # Herald
 
-Their bots remind you and store things. Herald gets you through the week.
-Throw everything at the chat — it files it, turns your notes into quizzes,
-plans your day against your free time, and follows up until it's done.
+Every student bot does the same two tricks: it pings you about deadlines,
+or it holds your notes. Neither of those is Herald's job.
 
-> "UV hits 7 by 11am. DBMS due Friday, 0% started. Your week-4 notes cover it.
-> Free slot tonight 7–9. Block it?"
+Herald's job starts *after* you know — the starting, the finishing, the submitting.
+
+## The loop
+
+**Capture → Plan → Act → Follow up**
+
+1. **Capture** — throw anything at the chat: a photo of a handout, a forward,
+   "math test friday". Filed. You never open a second app.
+2. **Plan** — "DBMS tonight 7–9. Your week-4 notes cover it."
+   One instruction, not a list of pings.
+3. **Act** — `/quiz` turns your own notes into an exam.
+   Miss a question and it comes back reworded.
+4. **Follow up** — after every deadline: "did you submit?"
+   Done-vs-slipped is tracked. Pings become outcomes.
+
+## What it deliberately is not
+
+- **Not a deadline feed.** A feed tells you what's due. Herald asks what you did about it.
+- **Not a notes cabinet.** Notes here are fuel for quizzes and drafts, not a place you browse.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `/add title \| YYYY-MM-DD \| course` | Put a deadline on the radar |
+| `/due` | What's open |
+| `/note text` | File a thought, never organize it |
+| `/quiz` | Exam built from your own notes *(phase 1)* |
+| `/score` | Done vs slipped this week *(phase 1)* |
+| `/brief` | Today's plan, on demand |
+| *(any photo)* | Read, filed, quizzable |
 
 ## Docs
 
-| File | What's inside |
+| File | Inside |
 |---|---|
-| `PLAN.md` | The idea, the goal, the phases |
-| `MVP.md` | Week-one scope + setup checklist |
+| `PLAN.md` | The bet, the loop, the hard rules |
+| `MVP.md` | Week-one scope + checklist |
 | `ARCHITECTURE.md` | Parts, data flow, RAM budget |
 | `ROADMAP.md` | Phase 0 → always-on |
 
-## Quick start
+## Run it
 
 ```powershell
 pip install -r requirements.txt
@@ -24,18 +52,5 @@ copy .env.example D:\RADAR-DATA\.env   # fill in your two keys
 python bot.py
 ```
 
-Two folders only: code in `D:\RADAR` (safe to delete, it's on GitHub),
-your keys + database in `D:\RADAR-DATA` (the folder you keep).
-
-Then open Telegram and send `/start` to your bot.
-
-## Commands
-
-| Command | Does |
-|---|---|
-| `/add title \| YYYY-MM-DD \| course` | Add a deadline |
-| `/due` | List open deadlines |
-| `/note text` | Save a note |
-| `/brief` | UV + deadlines, right now |
-| (any text) | Ask Radar anything |
-| (any photo) | Reads it, stores it as a note |
+Code lives in `D:\RADAR`, keys + database in `D:\RADAR-DATA`.
+Laptop-first: polling bot, Gemini free tier, ~500 MB RAM, no server.
