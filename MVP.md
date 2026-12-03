@@ -1,34 +1,35 @@
 # Herald — MVP Scope
 
-**Goal:** visibly different from both friends in week one.
-Test: if a friend could build it with one API, it is not in the MVP.
+**Goal:** one command no friend's bot can imitate.
+Test: does this feature need the *model*, or just a pipe? Pipes don't ship.
 
 ## In scope
 
-| Feature | Why it is different |
+| Feature | The point |
 |---|---|
-| Chat capture: photo/text → filed | Input only; you never browse |
-| `/add`, `/due` | Table stakes, kept minimal |
-| Morning plan | Deadlines + UV + free time → one instruction |
-| `/quiz` | 5 questions from YOUR notes; missed ones return reworded |
-| Follow-up | "Did you submit?" after each deadline; score tracked |
+| Capture: photo/text → filed, `/add`, `/due` | Game state input |
+| Morning quest briefing | Bosses with HP (days left), one plan |
+| `/quiz` + stored scores | Calibrates readiness per subject |
+| `/trajectory` | **The demo.** Per-subject forecast from your real record |
+| What-if questions | "What if I skip 3 days?" → cascade + recovery plan |
+| XP + `/score` | Submissions + quiz wins → character sheet |
 
-The last two are the whole point:
-notes become exams (beats the cabinet), pings become outcomes (beats the feed).
+`/trajectory` is the friend-killer. A feed tells you what's due;
+Herald shows you what happens next.
 
 ## Out of scope (later, or never)
 
-- Google Classroom / WhatsApp sync — friend 1's whole project; late-phase optional input
-- Notes browsing or search UI — friend 2's whole project; never
-- Hosting, habits, multiplayer
+- Google Classroom / WhatsApp sync — feeds; late-phase optional inputs
+- Notes browsing or search UI — never
+- Streaks, debriefs, hosting (phase 2+)
 
 ## Done-when checklist
 
-- [ ] Photo of a handout comes back filed as a note
-- [ ] `/quiz` makes 5 questions from stored notes and re-asks a missed one
-- [ ] After a deadline passes, Herald asks "submitted?" and keeps score
-- [ ] Morning brief reads like an instruction, not a list
-- [ ] Free-text chat still works with full context
+- [ ] Photo of notes → filed → `/quiz` builds 5 questions from them
+- [ ] Quiz scores are stored and change what `/trajectory` says
+- [ ] `/trajectory` gives a per-subject forecast from your real record
+- [ ] "What if I take 3 days off?" gets a cascade + recovery plan
+- [ ] `/score` shows XP and levels that actually move
 
 ## Setup
 
