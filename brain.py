@@ -174,3 +174,21 @@ def proof(events, context):
         for e in events
     ) or "- nothing logged"
     return _ask(f"{SYSTEM}\n{PROOF}\nWHAT YOU KNOW:\n{context}\n\nTHEIR RECORD:\n{ev}")
+
+
+RECAP = """Write their week in receipts. This arrives unasked, Sunday evening.
+Rules:
+- What got done: real events only — commits, quizzes, bosses slain. Numbers beat adjectives.
+- Then ONE pattern the record shows: when they work, what slips, what repeats.
+  Name it plainly. If the week is too thin for a pattern, say that and skip it.
+- Last line: the ONE thing next week needs.
+- 8 lines max. Friend voice. No headers, no "weekly summary" talk.
+"""
+
+
+def recap(events, context):
+    ev = "\n".join(
+        f"- {e['created'][:10]}: +{e['points']} {e['skill']} ({e['reason']})"
+        for e in events
+    ) or "- nothing logged this week"
+    return _ask(f"{SYSTEM}\n{RECAP}\nWHAT YOU KNOW:\n{context}\n\nTHEIR WEEK:\n{ev}")

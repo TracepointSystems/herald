@@ -173,6 +173,12 @@ def t_proof_prompt_grounded():
     assert "Receipts" in brain.PROOF
 
 
+def t_recap_prompt_speaks_first():
+    assert "unasked" in brain.RECAP
+    assert "pattern" in brain.RECAP
+    assert "real events only" in brain.RECAP
+
+
 # --- documents ---
 
 
@@ -253,6 +259,7 @@ CHECKS = [
     ("store: /done closes a boss, once", t_mark_done),
     ("proof: events window has receipts", t_events_since_window),
     ("proof: prompt answers from record only", t_proof_prompt_grounded),
+    ("recap: prompt is grounded and speaks first", t_recap_prompt_speaks_first),
     ("trajectory: prompt is grounded in the record", t_trajectory_prompt_grounded),
     ("documents: PDF text comes out", t_pdf_extracts_text),
     ("documents: garbage in, empty out, no crash", t_pdf_garbage_returns_empty),

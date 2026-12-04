@@ -306,6 +306,16 @@ async def job_brief(context: ContextTypes.DEFAULT_TYPE):
         await context.bot.send_message(chat_id=int(chat_id), text=text)
 
 
+async def job_recap(context: ContextTypes.DEFAULT_TYPE):
+    """Sunday evening: the mirror speaks first. The week in receipts."""
+    chat_id = store.get_fact("chat_id")
+    if not chat_id:
+        return
+    events = store.xp_events_since(7)
+    text = await asyncio.to_thread(brain.recap, events, context_block())
+    await context.bot.send_message(chat_id=int(chat_id), text=text)
+
+
 async def job_xp(context: ContextTypes.DEFAULT_TYPE):
     chat_id = store.get_fact("chat_id")
     awarded = await asyncio.to_thread(github_watch.poll)
@@ -344,6 +354,9 @@ def main():
 
     tz = ZoneInfo(os.getenv("TIMEZONE", "Asia/Kolkata"))
     app.job_queue.run_daily(job_brief, time=datetime.time(hour=8, tzinfo=tz))
+    app.job_queue.run_daily(
+        job_recap, time=datetime.time(hour=19, tzinfo=tz), days=(0,)  # Sunday
+    )
     app.job_queue.run_repeating(job_xp, interval=6 * 3600, first=60)
 
     print("Herald is live. Ctrl+C to stop.")
