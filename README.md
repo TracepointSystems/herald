@@ -19,7 +19,7 @@ A person who knows your life, tapping your shoulder.
 - `/remember` tells it a fact about you, once. It never forgets.
 - `/quiz` builds a test from your own notes.
 - `/score` shows your XP and levels, when you care to look.
-- `/trajectory` reads your record and tells you where you're heading. *(phase 2)*
+- `/trajectory` reads your record and tells you where you're heading. *(phase 3)*
 
 ## What it won't do
 
@@ -36,7 +36,7 @@ A person who knows your life, tapping your shoulder.
 5. `python bot.py`, then send `/start` to your bot
 
 Code lives in `D:\RADAR`, keys and database in `D:\RADAR-DATA`.
-Runs on a laptop: polling bot, Gemini free tier, ~500 MB RAM, no server.
+Runs on a laptop: polling bot, Groq free tier, ~500 MB RAM, no server.
 
 ## Docs
 
