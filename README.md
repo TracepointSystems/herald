@@ -20,7 +20,9 @@ A person who knows your life, tapping your shoulder.
 - `/remember` tells it a fact about you, once. It never forgets.
 - `/quiz` builds a test from your own notes.
 - `/score` shows your XP and levels, when you care to look.
-- `/trajectory` reads your record and tells you where you're heading. *(phase 3)*
+- `/trajectory` reads your record and tells you where you're heading.
+- `/proof` answers "what did I actually do this month?" from the record, not your memory.
+- `/person` + `/met` keep your people on the map. Go silent on someone for two weeks and it speaks up.
 
 ## What it won't do
 
