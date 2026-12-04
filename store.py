@@ -246,12 +246,13 @@ def xp_events_since(days=30):
         ).fetchall()
 
 
-def week_stats():
-    """The wrapped card's numbers: XP, moves, top skill, best day, peak hour."""
+def period_stats(days=30):
+    """The wrapped card's numbers for the window: XP, moves, top skill, best day, peak hour."""
     with _conn() as c:
         rows = c.execute(
-            "SELECT * FROM xp_events WHERE created >= datetime('now', '-7 days') "
-            "ORDER BY id"
+            "SELECT * FROM xp_events WHERE created >= datetime('now', ?) "
+            "ORDER BY id",
+            (f"-{days} days",),
         ).fetchall()
     skills = {}
     days = {}

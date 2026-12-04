@@ -234,14 +234,14 @@ async def _grade_pending(update, chat_id):
 
 
 def _make_wrapped():
-    """Card + brain caption. Sync — run in a thread."""
-    stats = store.week_stats()
+    """Card + brain caption. Sync — run in a thread. Monthly window."""
+    stats = store.period_stats(30)
     total = store.total_xp()
     path = wrapped.render(
         stats, total, total // 100 + 1, store.streak(),
         str(DATA_DIR / "wrapped.png"),
     )
-    caption = brain.recap(store.xp_events_since(7), context_block())
+    caption = brain.recap(store.xp_events_since(30), context_block())
     return path, caption[:1000]  # Telegram caption limit is 1024
 
 
@@ -376,8 +376,8 @@ def main():
 
     tz = ZoneInfo(os.getenv("TIMEZONE", "Asia/Kolkata"))
     app.job_queue.run_daily(job_brief, time=datetime.time(hour=8, tzinfo=tz))
-    app.job_queue.run_daily(
-        job_recap, time=datetime.time(hour=19, tzinfo=tz), days=(0,)  # Sunday
+    app.job_queue.run_monthly(
+        job_recap, when=datetime.time(hour=19, tzinfo=tz), day=-1  # last day of month
     )
     app.job_queue.run_repeating(job_xp, interval=6 * 3600, first=60)
 

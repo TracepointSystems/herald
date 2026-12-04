@@ -22,7 +22,7 @@ A person who knows your life, tapping your shoulder.
 - `/score` shows your XP and levels, when you care to look.
 - `/trajectory` reads your record and tells you where you're heading.
 - `/proof` answers "what did I actually do this month?" from the record, not your memory.
-- Sunday evening, it sends your week Wrapped-style: a stat card with your XP, top skill, best day and a title you earned — plus one pattern it noticed. `/wrapped` pulls it anytime.
+- On the last day of each month, it sends your month Wrapped-style: a stat card with your XP, top skill, best day and a title you earned — plus one pattern it noticed. `/wrapped` pulls it anytime.
 
 ## What it won't do
 

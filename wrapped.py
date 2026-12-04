@@ -56,22 +56,22 @@ def _fit(d, text, size, max_w, floor=40):
 
 
 def render(stats, total_xp, level, streak, out_path):
-    """Draw the card and write it to out_path. Returns out_path."""
+    """Draw the monthly card and write it to out_path. Returns out_path."""
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
 
     today = datetime.date.today()
-    week_of = today - datetime.timedelta(days=6)
-    span = f"{week_of.strftime(f'%b {week_of.day}')} - {today.strftime(f'%b {today.day}')}"
+    month_of = today - datetime.timedelta(days=29)
+    span = f"{month_of.strftime(f'%b {month_of.day}')} - {today.strftime(f'%b {today.day}')}"
 
-    _center(d, 70, f"HERALD · YOUR WEEK · {span.upper()}", _font(34, bold=False), MUTED)
+    _center(d, 70, f"HERALD · YOUR MONTH · {span.upper()}", _font(34, bold=False), MUTED)
 
     title = archetype(stats, streak)
     _center(d, 150, title, _fit(d, title, 120, W - 120), ACCENT)
 
     xp_text = str(stats["xp"])
     _center(d, 340, xp_text, _fit(d, xp_text, 300, W - 200), INK)
-    _center(d, 640, "XP THIS WEEK", _font(44), MUTED)
+    _center(d, 640, "XP THIS MONTH", _font(44), MUTED)
 
     d.rectangle([90, 740, W - 90, 744], fill=ACCENT)
 

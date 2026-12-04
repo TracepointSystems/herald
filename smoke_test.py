@@ -180,12 +180,14 @@ def t_recap_prompt_speaks_first():
     assert "real events only" in brain.RECAP
 
 
-def t_week_stats():
-    stats = store.week_stats()
+def t_period_stats():
+    stats = store.period_stats(30)
     assert stats["xp"] >= 20, "this run already awarded XP today"
     assert stats["moves"] >= 2
     assert stats["top_skill"] == "build"
     assert stats["best_day"] is not None
+    tiny = store.period_stats(0)
+    assert tiny["xp"] <= stats["xp"], "narrower window must not exceed wider one"
 
 
 def t_wrapped_archetypes():
@@ -290,7 +292,7 @@ CHECKS = [
     ("proof: events window has receipts", t_events_since_window),
     ("proof: prompt answers from record only", t_proof_prompt_grounded),
     ("recap: prompt is grounded and speaks first", t_recap_prompt_speaks_first),
-    ("wrapped: week stats from the record", t_week_stats),
+    ("wrapped: period stats from the record", t_period_stats),
     ("wrapped: archetype ladder", t_wrapped_archetypes),
     ("wrapped: card renders a real PNG", t_card_renders),
     ("trajectory: prompt is grounded in the record", t_trajectory_prompt_grounded),
