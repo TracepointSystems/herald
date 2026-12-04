@@ -68,7 +68,7 @@ async def cmd_start(update, context):
     store.set_fact("chat_id", str(update.effective_chat.id))
     await update.message.reply_text(
         "Herald online. I track what you make, and where it's taking you.\n"
-        "/add | /due | /note | /remember | /brief | /score | /quiz | /trajectory\n"
+        "/add | /due | /done | /note | /remember | /brief | /score | /quiz | /trajectory\n"
         "or just talk to me."
     )
 
@@ -133,6 +133,21 @@ async def cmd_brief(update, context):
 async def cmd_trajectory(update, context):
     text = await asyncio.to_thread(brain.trajectory, context_block())
     await update.message.reply_text(text)
+
+
+async def cmd_done(update, context):
+    part = " ".join(context.args).strip()
+    if not part:
+        await update.message.reply_text("Use: /done part of the title — e.g. /done dbms")
+        return
+    row = store.mark_deadline_done(part)
+    if not row:
+        await update.message.reply_text("No open boss matches that. /due shows the field.")
+        return
+    store.award_xp("grind", 10, f"boss slain: {row['title']}", source="boss")
+    await update.message.reply_text(
+        f"Boss slain: {row['title']}. +10 XP.\n/due to see what's left."
+    )
 
 
 def _parse_quiz(text):
@@ -312,6 +327,7 @@ def main():
     app.add_handler(CommandHandler("remember", cmd_remember))
     app.add_handler(CommandHandler("brief", cmd_brief))
     app.add_handler(CommandHandler("trajectory", cmd_trajectory))
+    app.add_handler(CommandHandler("done", cmd_done))
     app.add_handler(CommandHandler("score", cmd_score))
     app.add_handler(CommandHandler("quiz", cmd_quiz))
     app.add_handler(MessageHandler(filters.PHOTO, on_photo))
