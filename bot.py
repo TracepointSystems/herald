@@ -135,6 +135,48 @@ async def cmd_trajectory(update, context):
     await update.message.reply_text(text)
 
 
+async def cmd_proof(update, context):
+    events = store.xp_events_since(30)
+    text = await asyncio.to_thread(brain.proof, events, context_block())
+    await update.message.reply_text(text)
+
+
+async def cmd_person(update, context):
+    parts = [p.strip() for p in " ".join(context.args).split("|")]
+    if not parts[0]:
+        await update.message.reply_text("Use: /person name | who they are")
+        return
+    store.add_person(parts[0], parts[1] if len(parts) > 1 else "")
+    await update.message.reply_text(f"On the map: {parts[0]}. I'll keep them warm.")
+
+
+async def cmd_met(update, context):
+    parts = [p.strip() for p in " ".join(context.args).split("|")]
+    if not parts[0]:
+        await update.message.reply_text("Use: /met name | what happened (optional)")
+        return
+    row = store.log_contact(parts[0], parts[1] if len(parts) > 1 else "")
+    if not row:
+        await update.message.reply_text(
+            "I don't know them yet. /person name | who they are"
+        )
+        return
+    await update.message.reply_text(f"Logged. {row['name']} stays warm.")
+
+
+async def cmd_people(update, context):
+    rows = store.people_going_cold(0)
+    if not rows:
+        await update.message.reply_text("No people yet. /person name | who they are")
+        return
+    lines = []
+    for p in rows:
+        ctx = f" ({p['context']})" if p["context"] else ""
+        tag = " ❄" if p["silent_days"] >= 14 else ""
+        lines.append(f"- {p['name']}{ctx} — {p['silent_days']}d ago{tag}")
+    await update.message.reply_text("\n".join(lines))
+
+
 async def cmd_done(update, context):
     part = " ".join(context.args).strip()
     if not part:
@@ -328,6 +370,10 @@ def main():
     app.add_handler(CommandHandler("brief", cmd_brief))
     app.add_handler(CommandHandler("trajectory", cmd_trajectory))
     app.add_handler(CommandHandler("done", cmd_done))
+    app.add_handler(CommandHandler("proof", cmd_proof))
+    app.add_handler(CommandHandler("person", cmd_person))
+    app.add_handler(CommandHandler("met", cmd_met))
+    app.add_handler(CommandHandler("people", cmd_people))
     app.add_handler(CommandHandler("score", cmd_score))
     app.add_handler(CommandHandler("quiz", cmd_quiz))
     app.add_handler(MessageHandler(filters.PHOTO, on_photo))
