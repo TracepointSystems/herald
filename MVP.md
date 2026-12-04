@@ -1,7 +1,7 @@
 # Herald — MVP Scope
 
 **Goal:** one chat that feels like a person who knows you — with an engine
-no friend's bot has.
+no ordinary bot has.
 
 ## In scope
 

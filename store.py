@@ -42,6 +42,16 @@ def init():
             source TEXT DEFAULT 'manual',
             created TEXT DEFAULT (datetime('now'))
         );
+        CREATE TABLE IF NOT EXISTS quiz_items(
+            id INTEGER PRIMARY KEY,
+            topic TEXT DEFAULT '',
+            question TEXT NOT NULL,
+            answer TEXT NOT NULL,
+            asked INTEGER DEFAULT 0,
+            wrong INTEGER DEFAULT 0,
+            last_wrong INTEGER DEFAULT 0,
+            created TEXT DEFAULT (datetime('now'))
+        );
         """)
 
 
@@ -60,6 +70,19 @@ def open_deadlines():
         ).fetchall()
 
 
+def mark_deadline_done(title_part):
+    """Close the first open deadline whose title contains title_part. Returns it or None."""
+    with _conn() as c:
+        row = c.execute(
+            "SELECT * FROM deadlines WHERE done = 0 AND title LIKE ? "
+            "ORDER BY due LIMIT 1",
+            (f"%{title_part}%",),
+        ).fetchone()
+        if row:
+            c.execute("UPDATE deadlines SET done = 1 WHERE id = ?", (row["id"],))
+        return row
+
+
 def add_note(content, source="text"):
     with _conn() as c:
         c.execute("INSERT INTO notes(content, source) VALUES(?, ?)", (content, source))
@@ -68,7 +91,8 @@ def add_note(content, source="text"):
 def recent_notes(limit=10):
     with _conn() as c:
         return c.execute(
-            "SELECT * FROM notes WHERE source != 'fact' ORDER BY id DESC LIMIT ?",
+            "SELECT * FROM notes WHERE source NOT IN ('fact', 'file') "
+            "ORDER BY id DESC LIMIT ?",
             (limit,),
         ).fetchall()
 
@@ -151,3 +175,63 @@ def streak():
         n += 1
         cur -= _dt.timedelta(days=1)
     return n
+
+
+def xp_days(n=7):
+    """XP earned in the last n days — the pace number."""
+    with _conn() as c:
+        row = c.execute(
+            "SELECT COALESCE(SUM(points), 0) AS t FROM xp_events "
+            "WHERE created >= datetime('now', ?)",
+            (f"-{n} days",),
+        ).fetchone()
+        return row["t"]
+
+
+def add_quiz_item(topic, question, answer):
+    with _conn() as c:
+        cur = c.execute(
+            "INSERT INTO quiz_items(topic, question, answer) VALUES(?, ?, ?)",
+            (topic, question, answer),
+        )
+        return cur.lastrowid
+
+
+def get_quiz_item(item_id):
+    with _conn() as c:
+        return c.execute(
+            "SELECT * FROM quiz_items WHERE id = ?", (item_id,)
+        ).fetchone()
+
+
+def mark_quiz_answered(item_id, correct):
+    with _conn() as c:
+        c.execute(
+            "UPDATE quiz_items SET asked = asked + 1, "
+            "wrong = wrong + ?, last_wrong = ? WHERE id = ?",
+            (0 if correct else 1, 0 if correct else 1, item_id),
+        )
+
+
+def weak_quiz_items(limit=3):
+    """Items answered wrong before — the ones that come back reworded."""
+    with _conn() as c:
+        return c.execute(
+            "SELECT * FROM quiz_items WHERE wrong > 0 "
+            "ORDER BY wrong DESC, asked ASC LIMIT ?",
+            (limit,),
+        ).fetchall()
+
+
+def quiz_stats(topic=None):
+    """Per-topic accuracy, for calibrating the skill map."""
+    q = (
+        "SELECT topic, SUM(asked) AS asked, SUM(wrong) AS wrong "
+        "FROM quiz_items GROUP BY topic"
+    )
+    args = ()
+    if topic:
+        q = q.replace("GROUP BY", "WHERE topic = ? GROUP BY")
+        args = (topic,)
+    with _conn() as c:
+        return c.execute(q, args).fetchall()

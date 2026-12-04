@@ -41,8 +41,10 @@ def t_add_deadline():
 def t_facts_stay_separate():
     store.add_note("i tan easily", source="fact")
     store.add_note("normalization chapter 4", source="text")
+    store.add_note("[file: x.pdf]", source="file")
     assert len(store.facts()) == 1
-    assert all(n["source"] != "fact" for n in store.recent_notes())
+    sources = {n["source"] for n in store.recent_notes()}
+    assert "fact" not in sources and "file" not in sources, sources
 
 
 def t_set_get_fact():
@@ -124,6 +126,104 @@ def t_streak_counts_today():
     assert store.streak() >= 1, "an event exists today, streak must be >= 1"
 
 
+def t_quiz_item_lifecycle():
+    item_id = store.add_quiz_item("DBMS", "What is 3NF?", "No transitive deps")
+    store.mark_quiz_answered(item_id, False)
+    store.mark_quiz_answered(item_id, True)
+    item = store.get_quiz_item(item_id)
+    assert item["asked"] == 2 and item["wrong"] == 1 and item["last_wrong"] == 0
+
+
+def t_quiz_weak_items():
+    weak = store.weak_quiz_items()
+    assert any(w["question"] == "What is 3NF?" for w in weak), "wrong item not weak"
+
+
+def t_quiz_stats():
+    rows = store.quiz_stats()
+    assert rows[0]["topic"] == "DBMS" and rows[0]["asked"] == 2 and rows[0]["wrong"] == 1
+
+
+def t_quiz_parse():
+    import bot
+    raw = "1. Q: What is 3NF? || A: No transitive deps\nQ: Define PK || A: unique id"
+    parsed = bot._parse_quiz(raw)
+    assert len(parsed) == 2 and parsed[0][0] == "What is 3NF?", parsed
+    assert parsed[1] == ("Define PK", "unique id"), parsed
+
+
+def t_xp_days_counts_recent():
+    assert store.xp_days(7) >= 20, "today's events must count toward the pace"
+    assert store.xp_days(0) <= store.xp_days(7)
+
+
+def t_mark_done():
+    row = store.mark_deadline_done("dbms")
+    assert row and row["title"] == "DBMS assignment", row
+    assert store.open_deadlines() == [], "done deadline must leave the open list"
+    assert store.mark_deadline_done("dbms") is None, "already done"
+
+
+# --- documents ---
+
+
+def _tiny_pdf(text):
+    """Smallest valid PDF with real extractable text. ASCII text only."""
+    stream = f"BT /F1 12 Tf 100 700 Td ({text}) Tj ET"
+    objs = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+        "/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out = "%PDF-1.4\n"
+    offsets = []
+    for i, body in enumerate(objs, 1):
+        offsets.append(len(out.encode("latin-1")))
+        out += f"{i} 0 obj\n{body}\nendobj\n"
+    xref = len(out.encode("latin-1"))
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n"
+    for off in offsets:
+        out += f"{off:010d} 00000 n \n"
+    out += (
+        f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\n"
+        f"startxref\n{xref}\n%%EOF"
+    )
+    return out.encode("latin-1")
+
+
+def t_pdf_extracts_text():
+    import documents
+
+    text = documents.extract("acoustics.pdf", _tiny_pdf("Hello Herald acoustics"))
+    assert "Hello Herald" in text, repr(text[:100])
+
+
+def t_pdf_garbage_returns_empty():
+    import documents
+
+    assert documents.extract("x.pdf", b"not a pdf at all") == ""
+    assert documents.extract("x.exe", b"MZ") == ""
+
+
+def t_chunks_never_split_words():
+    import documents
+
+    text = "\n".join(f"line {i} " + "x" * 60 for i in range(60))
+    pieces = documents.chunks(text, size=200)
+    assert len(pieces) > 2
+    assert all(len(p) <= 200 for p in pieces)
+    assert " ".join(pieces).replace("\n", " ").split() == text.split()
+
+
+def t_trajectory_prompt_grounded():
+    assert "quiz accuracy" in brain.TRAJECTORY
+    assert "gap" in brain.TRAJECTORY.lower()
+    assert "cascade" in brain.SYSTEM
+
+
 CHECKS = [
     ("store.init", t_init),
     ("store: add + list deadline", t_add_deadline),
@@ -136,6 +236,16 @@ CHECKS = [
     ("xp: award + per-skill total", t_xp_award_and_total),
     ("xp: dedupe guard", t_xp_dedupe_guard),
     ("xp: streak counts today", t_streak_counts_today),
+    ("quiz: item lifecycle", t_quiz_item_lifecycle),
+    ("quiz: misses become weak spots", t_quiz_weak_items),
+    ("quiz: per-topic stats", t_quiz_stats),
+    ("quiz: parser tolerates numbering", t_quiz_parse),
+    ("xp: 7-day pace counts recent", t_xp_days_counts_recent),
+    ("store: /done closes a boss, once", t_mark_done),
+    ("trajectory: prompt is grounded in the record", t_trajectory_prompt_grounded),
+    ("documents: PDF text comes out", t_pdf_extracts_text),
+    ("documents: garbage in, empty out, no crash", t_pdf_garbage_returns_empty),
+    ("documents: chunks never split words", t_chunks_never_split_words),
 ]
 
 if __name__ == "__main__":

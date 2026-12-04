@@ -8,8 +8,8 @@ sometimes your oracle, sometimes just the friend who says
 
 | World | What it gets right | What we take |
 |---|---|---|
-| Friend 1 (the feed) | Deadlines matter | Awareness — handled quietly, never the headline |
-| Friend 2 (the cabinet) | Notes matter | Fuel for quizzes — never a place you browse |
+| Deadline bots | Deadlines matter | Awareness — handled quietly, never the headline |
+| Notes apps | Notes matter | Fuel for quizzes — never a place you browse |
 | Productivity apps | Tracking changes behavior | The engine — model of you, XP, forecast — kept invisible |
 | The original idea | Knowing the whole person | The experience: one companion with range |
 
@@ -36,7 +36,7 @@ One brain, one memory, one chat. The modes are moods, not apps.
 ## The engine (the 70%)
 
 Under the companion sits the model of you: skills, output, people, obligations,
-life context. Friend 1 models deadlines; friend 2 models files; Herald models
+life context. Deadline bots model dates; notes apps model files; Herald models
 **you** — and that's exactly why the friend mode works. "You'll get tanned"
 only lands if it knows your skin, your schedule AND the sun.
 The engine is the differentiation. The companion is what you actually see.

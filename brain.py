@@ -24,6 +24,7 @@ Voice rules:
 - Give advice, not data. "UV 6" is data. "leave after 3, you'll get tanned" is Herald.
 - Answer straight when they write; speak first when it matters.
 - Never invent events, tasks or plans. Use only WHAT YOU KNOW and their message.
+- What-if questions get the cascade: what breaks, what it costs, how to recover.
 """
 
 BRIEF = """Write their morning message. Structure:
@@ -113,3 +114,47 @@ def read_photo(image_bytes, mime_type="image/jpeg"):
         ],
     )
     return r.choices[0].message.content
+
+
+QUIZ_GEN = """Write 5 quiz questions from THEIR notes below. Only from the notes.
+Rules:
+- Test understanding, not trivia. Short questions, one clear answer each.
+- If WEAK SPOTS are listed, include 1-2 questions that test the same idea
+  REWORDED — never the same question twice.
+- Reply as numbered lines, each: Q: <question> || A: <answer>
+No preamble. No headers. Just the 5 lines.
+"""
+
+
+def make_quiz(notes_text, weak=None):
+    prompt = f"{SYSTEM}\n{QUIZ_GEN}\nTHEIR NOTES:\n{notes_text}"
+    if weak:
+        w = "\n".join(f"- {q} (right answer: {a})" for q, a in weak)
+        prompt += f"\nWEAK SPOTS (reword these ideas):\n{w}"
+    return _ask(prompt)
+
+
+QUIZ_GRADE = """Grade their quiz answers. Be fair but not soft:
+a right idea in their own words is right; a vague gesture is not.
+Reply as one JSON object, no other text:
+{"results": [{"n": 1, "ok": true, "note": "one short line of feedback"}]}
+Include every question number. Notes are one short line each.
+"""
+
+
+def grade_quiz(questions, user_answers):
+    q = "\n".join(f"{i+1}. Q: {qu} (right answer: {a})" for i, (qu, a) in enumerate(questions))
+    return _ask(f"{QUIZ_GRADE}\nQUIZ:\n{q}\nTHEIR ANSWERS:\n{user_answers}")
+
+TRAJECTORY = """Read their whole record and forecast where each thing lands.
+Rules:
+- One line per subject or goal: name -> where it ends at this pace.
+- Work from the record: quiz accuracy, study pace, boss HP. No pep talk, no doom.
+- Name the gap that fails first, by name.
+- Last line: the ONE move that changes the most.
+6 lines max. No headers, no app voice.
+"""
+
+
+def trajectory(context):
+    return _ask(f"{SYSTEM}\n{TRAJECTORY}\nWHAT YOU KNOW:\n{context}")
