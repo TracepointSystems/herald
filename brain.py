@@ -76,6 +76,25 @@ def brief(context):
     return _ask(f"{SYSTEM}\n{BRIEF}\nWHAT YOU KNOW:\n{context}")
 
 
+ANNOUNCE = """You noticed they did work without telling you. Announce it.
+Rules:
+- 1-3 lines. Hype them, tease them, or both — like a friend who saw the commit.
+- Mention what they actually did (the repo, the work) — not point math.
+- End with the XP total and level if given, woven in naturally.
+- Never start with "XP drop". Never list raw events. No app voice.
+"""
+
+
+def announce(events, total_xp, level, context):
+    ev = "\n".join(f"+{p} {s}: {r}" for s, p, r in events)
+    prompt = (
+        f"{SYSTEM}\n{ANNOUNCE}\nWHAT YOU KNOW:\n{context}\n\n"
+        f"WHAT JUST HAPPENED:\n{ev}\n"
+        f"THEIR TOTAL: {total_xp} XP, level {level}"
+    )
+    return _ask(prompt)
+
+
 def read_photo(image_bytes, mime_type="image/jpeg"):
     b64 = base64.b64encode(image_bytes).decode()
     r = client().chat.completions.create(

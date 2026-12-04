@@ -164,12 +164,12 @@ async def job_xp(context: ContextTypes.DEFAULT_TYPE):
     chat_id = store.get_fact("chat_id")
     awarded = await asyncio.to_thread(github_watch.poll)
     if awarded and chat_id:
-        total = sum(p for _, p, _ in awarded)
-        lines = [f"XP drop: +{total}"]
-        lines += [f"+{p} {s} — {r}" for s, p, r in awarded[:5]]
-        if len(awarded) > 5:
-            lines.append(f"...and {len(awarded) - 5} more")
-        await context.bot.send_message(chat_id=int(chat_id), text="\n".join(lines))
+        total = store.total_xp()
+        level = total // 100 + 1
+        text = await asyncio.to_thread(
+            brain.announce, awarded, total, level, context_block()
+        )
+        await context.bot.send_message(chat_id=int(chat_id), text=text)
 
 
 def main():
