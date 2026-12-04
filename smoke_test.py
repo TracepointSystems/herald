@@ -155,6 +155,60 @@ def t_xp_days_counts_recent():
     assert store.xp_days(0) <= store.xp_days(7)
 
 
+# --- documents ---
+
+
+def _tiny_pdf(text):
+    """Smallest valid PDF with real extractable text. ASCII text only."""
+    stream = f"BT /F1 12 Tf 100 700 Td ({text}) Tj ET"
+    objs = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+        "/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out = "%PDF-1.4\n"
+    offsets = []
+    for i, body in enumerate(objs, 1):
+        offsets.append(len(out.encode("latin-1")))
+        out += f"{i} 0 obj\n{body}\nendobj\n"
+    xref = len(out.encode("latin-1"))
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n"
+    for off in offsets:
+        out += f"{off:010d} 00000 n \n"
+    out += (
+        f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\n"
+        f"startxref\n{xref}\n%%EOF"
+    )
+    return out.encode("latin-1")
+
+
+def t_pdf_extracts_text():
+    import documents
+
+    text = documents.extract("acoustics.pdf", _tiny_pdf("Hello Herald acoustics"))
+    assert "Hello Herald" in text, repr(text[:100])
+
+
+def t_pdf_garbage_returns_empty():
+    import documents
+
+    assert documents.extract("x.pdf", b"not a pdf at all") == ""
+    assert documents.extract("x.exe", b"MZ") == ""
+
+
+def t_chunks_never_split_words():
+    import documents
+
+    text = "\n".join(f"line {i} " + "x" * 60 for i in range(60))
+    pieces = documents.chunks(text, size=200)
+    assert len(pieces) > 2
+    assert all(len(p) <= 200 for p in pieces)
+    assert " ".join(pieces).replace("\n", " ").split() == text.split()
+
+
 def t_trajectory_prompt_grounded():
     assert "quiz accuracy" in brain.TRAJECTORY
     assert "gap" in brain.TRAJECTORY.lower()
@@ -179,6 +233,9 @@ CHECKS = [
     ("quiz: parser tolerates numbering", t_quiz_parse),
     ("xp: 7-day pace counts recent", t_xp_days_counts_recent),
     ("trajectory: prompt is grounded in the record", t_trajectory_prompt_grounded),
+    ("documents: PDF text comes out", t_pdf_extracts_text),
+    ("documents: garbage in, empty out, no crash", t_pdf_garbage_returns_empty),
+    ("documents: chunks never split words", t_chunks_never_split_words),
 ]
 
 if __name__ == "__main__":

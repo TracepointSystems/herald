@@ -20,6 +20,7 @@ from telegram.ext import (
 )
 
 import brain
+import documents
 import github_watch
 import store
 import weather
@@ -158,7 +159,7 @@ async def cmd_quiz(update, context):
         return
     weak = store.weak_quiz_items()
     weak_pairs = [(w["question"], w["answer"]) for w in weak]
-    notes_text = "\n".join(n["content"][:300] for n in notes)
+    notes_text = "\n".join(n["content"][:800] for n in notes)
     raw = await asyncio.to_thread(brain.make_quiz, notes_text, weak_pairs)
     parsed = _parse_quiz(raw)
     if not parsed:
@@ -240,6 +241,31 @@ async def on_photo(update, context):
     await update.message.reply_text("Read it and stored it:\n" + text[:500])
 
 
+async def on_document(update, context):
+    doc = update.message.document
+    if not doc:
+        return
+    f = await doc.get_file()
+    data = bytes(await f.download_as_bytearray())
+    text = await asyncio.to_thread(documents.extract, doc.file_name, data)
+    if not text.strip():
+        caption = (update.message.caption or "").strip()
+        store.add_note(f"[file: {doc.file_name}] {caption}".strip(), source="file")
+        await update.message.reply_text(
+            f"Filed {doc.file_name} by name — can't read that file yet. "
+            "PDFs with real text, .txt, .md and .csv work. "
+            "If it's a scanned PDF, photograph the pages instead."
+        )
+        return
+    pieces = documents.chunks(text)
+    for piece in pieces:
+        store.add_note(piece, source="pdf")
+    await update.message.reply_text(
+        f"Read {doc.file_name} — {len(pieces)} chunk(s) stored. "
+        "It's quiz fuel now: /quiz"
+    )
+
+
 async def on_text(update, context):
     chat_id = update.effective_chat.id
     if chat_id in _pending_quiz:
@@ -287,6 +313,7 @@ def main():
     app.add_handler(CommandHandler("score", cmd_score))
     app.add_handler(CommandHandler("quiz", cmd_quiz))
     app.add_handler(MessageHandler(filters.PHOTO, on_photo))
+    app.add_handler(MessageHandler(filters.ATTACHMENT, on_document))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
 
     tz = ZoneInfo(os.getenv("TIMEZONE", "Asia/Kolkata"))
