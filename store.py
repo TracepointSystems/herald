@@ -163,6 +163,17 @@ def streak():
     return n
 
 
+def xp_days(n=7):
+    """XP earned in the last n days — the pace number."""
+    with _conn() as c:
+        row = c.execute(
+            "SELECT COALESCE(SUM(points), 0) AS t FROM xp_events "
+            "WHERE created >= datetime('now', ?)",
+            (f"-{n} days",),
+        ).fetchone()
+        return row["t"]
+
+
 def add_quiz_item(topic, question, answer):
     with _conn() as c:
         cur = c.execute(

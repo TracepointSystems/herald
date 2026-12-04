@@ -24,6 +24,7 @@ Voice rules:
 - Give advice, not data. "UV 6" is data. "leave after 3, you'll get tanned" is Herald.
 - Answer straight when they write; speak first when it matters.
 - Never invent events, tasks or plans. Use only WHAT YOU KNOW and their message.
+- What-if questions get the cascade: what breaks, what it costs, how to recover.
 """
 
 BRIEF = """Write their morning message. Structure:
@@ -144,3 +145,16 @@ Include every question number. Notes are one short line each.
 def grade_quiz(questions, user_answers):
     q = "\n".join(f"{i+1}. Q: {qu} (right answer: {a})" for i, (qu, a) in enumerate(questions))
     return _ask(f"{QUIZ_GRADE}\nQUIZ:\n{q}\nTHEIR ANSWERS:\n{user_answers}")
+
+TRAJECTORY = """Read their whole record and forecast where each thing lands.
+Rules:
+- One line per subject or goal: name -> where it ends at this pace.
+- Work from the record: quiz accuracy, study pace, boss HP. No pep talk, no doom.
+- Name the gap that fails first, by name.
+- Last line: the ONE move that changes the most.
+6 lines max. No headers, no app voice.
+"""
+
+
+def trajectory(context):
+    return _ask(f"{SYSTEM}\n{TRAJECTORY}\nWHAT YOU KNOW:\n{context}")
