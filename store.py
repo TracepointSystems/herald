@@ -1,4 +1,4 @@
-"""Radar's memory. One local SQLite file: deadlines, notes, facts."""
+"""Radar's memory. One local SQLite file: deadlines, notes, facts, XP events."""
 import os
 import sqlite3
 from pathlib import Path
@@ -33,6 +33,14 @@ def init():
         CREATE TABLE IF NOT EXISTS facts(
             key TEXT PRIMARY KEY,
             value TEXT
+        );
+        CREATE TABLE IF NOT EXISTS xp_events(
+            id INTEGER PRIMARY KEY,
+            skill TEXT NOT NULL,
+            points INTEGER NOT NULL,
+            reason TEXT NOT NULL,
+            source TEXT DEFAULT 'manual',
+            created TEXT DEFAULT (datetime('now'))
         );
         """)
 
@@ -86,3 +94,42 @@ def get_fact(key):
     with _conn() as c:
         row = c.execute("SELECT value FROM facts WHERE key = ?", (key,)).fetchone()
         return row["value"] if row else None
+
+
+def award_xp(skill, points, reason, source="manual"):
+    with _conn() as c:
+        c.execute(
+            "INSERT INTO xp_events(skill, points, reason, source) VALUES(?, ?, ?, ?)",
+            (skill, points, reason, source),
+        )
+
+
+def xp_by_skill():
+    with _conn() as c:
+        return c.execute(
+            "SELECT skill, SUM(points) AS xp, COUNT(*) AS events "
+            "FROM xp_events GROUP BY skill ORDER BY xp DESC"
+        ).fetchall()
+
+
+def total_xp():
+    with _conn() as c:
+        row = c.execute("SELECT COALESCE(SUM(points), 0) AS t FROM xp_events").fetchone()
+        return row["t"]
+
+
+def recent_events(limit=20):
+    with _conn() as c:
+        return c.execute(
+            "SELECT * FROM xp_events ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+
+
+def event_exists(source, reason):
+    """Dedupe guard: has this exact event already been awarded?"""
+    with _conn() as c:
+        row = c.execute(
+            "SELECT 1 FROM xp_events WHERE source = ? AND reason = ? LIMIT 1",
+            (source, reason),
+        ).fetchone()
+        return row is not None
