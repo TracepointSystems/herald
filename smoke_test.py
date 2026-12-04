@@ -220,6 +220,15 @@ def t_yo_boss_is_the_voice():
     assert '"Yo boss"' in brain.SYSTEM
 
 
+def t_greet_exactly_once():
+    import bot
+    assert bot._greet("Noted.") == "Yo boss — Noted."
+    assert bot._greet("Yo boss, you did it") == "Yo boss, you did it"
+    assert bot._greet("Yo boss — Yo boss — You pushed 50 builds") == \
+        "Yo boss — You pushed 50 builds"
+    assert bot._greet("Yo boss\nYo boss! Get up") == "Yo boss — Get up"
+
+
 # --- documents ---
 
 
@@ -305,6 +314,7 @@ CHECKS = [
     ("wrapped: archetype ladder", t_wrapped_archetypes),
     ("wrapped: page renders interactive HTML", t_page_renders),
     ("voice: Yo boss is in the system prompt", t_yo_boss_is_the_voice),
+    ("voice: greeting lands exactly once", t_greet_exactly_once),
     ("trajectory: prompt is grounded in the record", t_trajectory_prompt_grounded),
     ("documents: PDF text comes out", t_pdf_extracts_text),
     ("documents: garbage in, empty out, no crash", t_pdf_garbage_returns_empty),

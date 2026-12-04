@@ -3,6 +3,7 @@ import asyncio
 import datetime
 import json
 import os
+import re
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -28,12 +29,33 @@ import wrapped
 
 _pending_quiz = {}  # chat_id -> list of (item_id, question, answer)
 
+_GREETING = re.compile(r"^[\s*_>]*yo\s+boss[\s*_!\.,—:–-]*", re.I)
+
+
+def _greet(text):
+    """Exactly one 'Yo boss' opener, whatever the brain did."""
+    body = text.strip()
+    m = _GREETING.match(body)
+    if not m:
+        return f"Yo boss — {body}"
+    rest = body[m.end():]
+    if not _GREETING.match(rest):
+        return body  # the brain greeted once — keep its own styling
+    while True:  # stuttered greeting: collapse to one canonical opener
+        m = _GREETING.match(rest)
+        if not m:
+            break
+        rest = rest[m.end():]
+    return f"Yo boss — {rest.strip()}"
+
 
 async def _say(message, text):
-    """Every Herald message opens the same way — once."""
-    if not text.lstrip().lower().startswith("yo boss"):
-        text = f"Yo boss — {text}"
-    await message.reply_text(text)
+    await message.reply_text(_greet(text))
+
+
+async def _send(bot, chat_id, text):
+    """Job-sent messages greet exactly once too — the model can stutter."""
+    await bot.send_message(chat_id=int(chat_id), text=_greet(text))
 
 
 def context_block():
@@ -341,7 +363,7 @@ async def job_brief(context: ContextTypes.DEFAULT_TYPE):
     chat_id = store.get_fact("chat_id")
     if chat_id:
         text = await asyncio.to_thread(make_brief)
-        await context.bot.send_message(chat_id=int(chat_id), text=text)
+        await _send(context.bot, chat_id, text)
 
 
 async def job_recap(context: ContextTypes.DEFAULT_TYPE):
@@ -351,7 +373,7 @@ async def job_recap(context: ContextTypes.DEFAULT_TYPE):
         return
     path, recap = await asyncio.to_thread(_make_wrapped)
     month = datetime.date.today().strftime("%B")
-    await context.bot.send_message(chat_id=int(chat_id), text=recap)
+    await _send(context.bot, chat_id, recap)
     with open(path, "rb") as f:
         await context.bot.send_document(
             chat_id=int(chat_id),
@@ -371,7 +393,7 @@ async def job_xp(context: ContextTypes.DEFAULT_TYPE):
         text = await asyncio.to_thread(
             brain.announce, awarded, total, level, context_block()
         )
-        await context.bot.send_message(chat_id=int(chat_id), text=text)
+        await _send(context.bot, chat_id, text)
 
 
 def main():
