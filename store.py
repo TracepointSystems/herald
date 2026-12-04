@@ -42,6 +42,13 @@ def init():
             source TEXT DEFAULT 'manual',
             created TEXT DEFAULT (datetime('now'))
         );
+        CREATE TABLE IF NOT EXISTS people(
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            context TEXT DEFAULT '',
+            last_contact TEXT,
+            created TEXT DEFAULT (datetime('now'))
+        );
         CREATE TABLE IF NOT EXISTS quiz_items(
             id INTEGER PRIMARY KEY,
             topic TEXT DEFAULT '',
@@ -235,3 +242,56 @@ def quiz_stats(topic=None):
         args = (topic,)
     with _conn() as c:
         return c.execute(q, args).fetchall()
+
+
+def add_person(name, context=""):
+    with _conn() as c:
+        cur = c.execute(
+            "INSERT INTO people(name, context) VALUES(?, ?)", (name, context)
+        )
+        return cur.lastrowid
+
+
+def people_list():
+    with _conn() as c:
+        return c.execute("SELECT * FROM people ORDER BY name").fetchall()
+
+
+def log_contact(name_part, note=""):
+    """Touch the first person whose name contains name_part. Returns them or None."""
+    with _conn() as c:
+        row = c.execute(
+            "SELECT * FROM people WHERE name LIKE ? ORDER BY name LIMIT 1",
+            (f"%{name_part}%",),
+        ).fetchone()
+        if row:
+            c.execute(
+                "UPDATE people SET last_contact = datetime('now') WHERE id = ?",
+                (row["id"],),
+            )
+    if row and note:
+        add_note(f"met {row['name']}: {note}")
+    return row
+
+
+def people_going_cold(days=14):
+    """People untouched for `days` days — add date counts if never met.
+    days=0 returns everyone, coldest first, with silent_days computed."""
+    with _conn() as c:
+        return c.execute(
+            "SELECT *, CAST(julianday('now') - "
+            "julianday(COALESCE(last_contact, created)) AS INTEGER) AS silent_days "
+            "FROM people "
+            "WHERE COALESCE(last_contact, created) <= datetime('now', ?) "
+            "ORDER BY silent_days DESC",
+            (f"-{days} days",),
+        ).fetchall()
+
+
+def xp_events_since(days=30):
+    """Every XP event in the window — the raw receipts for /proof."""
+    with _conn() as c:
+        return c.execute(
+            "SELECT * FROM xp_events WHERE created >= datetime('now', ?) ORDER BY id",
+            (f"-{days} days",),
+        ).fetchall()
