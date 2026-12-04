@@ -124,6 +124,32 @@ def t_streak_counts_today():
     assert store.streak() >= 1, "an event exists today, streak must be >= 1"
 
 
+def t_quiz_item_lifecycle():
+    item_id = store.add_quiz_item("DBMS", "What is 3NF?", "No transitive deps")
+    store.mark_quiz_answered(item_id, False)
+    store.mark_quiz_answered(item_id, True)
+    item = store.get_quiz_item(item_id)
+    assert item["asked"] == 2 and item["wrong"] == 1 and item["last_wrong"] == 0
+
+
+def t_quiz_weak_items():
+    weak = store.weak_quiz_items()
+    assert any(w["question"] == "What is 3NF?" for w in weak), "wrong item not weak"
+
+
+def t_quiz_stats():
+    rows = store.quiz_stats()
+    assert rows[0]["topic"] == "DBMS" and rows[0]["asked"] == 2 and rows[0]["wrong"] == 1
+
+
+def t_quiz_parse():
+    import bot
+    raw = "1. Q: What is 3NF? || A: No transitive deps\nQ: Define PK || A: unique id"
+    parsed = bot._parse_quiz(raw)
+    assert len(parsed) == 2 and parsed[0][0] == "What is 3NF?", parsed
+    assert parsed[1] == ("Define PK", "unique id"), parsed
+
+
 CHECKS = [
     ("store.init", t_init),
     ("store: add + list deadline", t_add_deadline),
@@ -136,6 +162,10 @@ CHECKS = [
     ("xp: award + per-skill total", t_xp_award_and_total),
     ("xp: dedupe guard", t_xp_dedupe_guard),
     ("xp: streak counts today", t_streak_counts_today),
+    ("quiz: item lifecycle", t_quiz_item_lifecycle),
+    ("quiz: misses become weak spots", t_quiz_weak_items),
+    ("quiz: per-topic stats", t_quiz_stats),
+    ("quiz: parser tolerates numbering", t_quiz_parse),
 ]
 
 if __name__ == "__main__":

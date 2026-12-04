@@ -1,6 +1,7 @@
 """Radar — Telegram bot. Gathers context, hands judgment to the brain."""
 import asyncio
 import datetime
+import json
 import os
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -22,6 +23,8 @@ import brain
 import github_watch
 import store
 import weather
+
+_pending_quiz = {}  # chat_id -> list of (item_id, question, answer)
 
 
 def context_block():
@@ -55,7 +58,7 @@ async def cmd_start(update, context):
     store.set_fact("chat_id", str(update.effective_chat.id))
     await update.message.reply_text(
         "Herald online. I track what you make, and where it's taking you.\n"
-        "/add | /due | /note | /remember | /brief | /score\n"
+        "/add | /due | /note | /remember | /brief | /score | /quiz\n"
         "or just talk to me."
     )
 
@@ -117,6 +120,81 @@ async def cmd_brief(update, context):
     await update.message.reply_text(text)
 
 
+def _parse_quiz(text):
+    """'Q: ... || A: ...' lines -> [(question, answer)]. Tolerant of numbering."""
+    out = []
+    for line in text.splitlines():
+        if "||" not in line:
+            continue
+        left, _, right = line.partition("||")
+        q = left.split("Q:", 1)[-1].strip().lstrip("0123456789.):- ").strip()
+        a = right.split("A:", 1)[-1].strip()
+        if q and a:
+            out.append((q, a))
+    return out
+
+
+async def cmd_quiz(update, context):
+    chat_id = update.effective_chat.id
+    notes = store.recent_notes(limit=15)
+    if not notes:
+        await update.message.reply_text(
+            "No material yet. Send me notes or photos first, then quiz."
+        )
+        return
+    weak = store.weak_quiz_items()
+    weak_pairs = [(w["question"], w["answer"]) for w in weak]
+    notes_text = "\n".join(n["content"][:300] for n in notes)
+    raw = await asyncio.to_thread(brain.make_quiz, notes_text, weak_pairs)
+    parsed = _parse_quiz(raw)
+    if not parsed:
+        await update.message.reply_text("Brain fumbled the quiz. Try /quiz again.")
+        return
+    items = []
+    topic = " ".join(context.args)[:60] if context.args else ""
+    for q, a in parsed:
+        items.append((store.add_quiz_item(topic, q, a), q, a))
+    _pending_quiz[chat_id] = items
+    lines = ["Quiz time. Answer all, then send your answers in one message.\n"]
+    lines += [f"{i}. {q}" for i, (_, q, _) in enumerate(items, 1)]
+    await update.message.reply_text("\n".join(lines))
+
+
+async def _grade_pending(update, chat_id):
+    items = _pending_quiz.pop(chat_id)
+    questions = [(q, a) for _, q, a in items]
+    raw = await asyncio.to_thread(brain.grade_quiz, questions, update.message.text)
+    try:
+        start = raw.index("{")
+        results = json.loads(raw[start:])["results"]
+    except (ValueError, KeyError, json.JSONDecodeError):
+        await update.message.reply_text("Grading glitched. Quiz voided — /quiz again.")
+        return
+    score = 0
+    lines = []
+    for r in results:
+        n = int(r.get("n", 0))
+        if not (1 <= n <= len(items)):
+            continue
+        ok = bool(r.get("ok"))
+        store.mark_quiz_answered(items[n - 1][0], ok)
+        if ok:
+            score += 1
+            lines.append(f"{n}. Right. {r.get('note', '')}".rstrip())
+        else:
+            lines.append(
+                f"{n}. Missed — answer: {items[n - 1][2]}. {r.get('note', '')}".rstrip()
+            )
+    if score:
+        store.award_xp("study", score * 3, f"quiz {score}/{len(items)}", source="quiz")
+    head = f"{score}/{len(items)}."
+    if score == len(items):
+        head += " Clean sweep."
+    elif score == 0:
+        head += " Rough one. The misses will come back, reworded."
+    await update.message.reply_text(head + "\n" + "\n".join(lines))
+
+
 async def cmd_score(update, context):
     total = store.total_xp()
     level = total // 100 + 1
@@ -149,6 +227,10 @@ async def on_photo(update, context):
 
 
 async def on_text(update, context):
+    chat_id = update.effective_chat.id
+    if chat_id in _pending_quiz:
+        await _grade_pending(update, chat_id)
+        return
     reply = await asyncio.to_thread(brain.chat, update.message.text, context_block())
     await update.message.reply_text(reply)
 
@@ -188,6 +270,7 @@ def main():
     app.add_handler(CommandHandler("remember", cmd_remember))
     app.add_handler(CommandHandler("brief", cmd_brief))
     app.add_handler(CommandHandler("score", cmd_score))
+    app.add_handler(CommandHandler("quiz", cmd_quiz))
     app.add_handler(MessageHandler(filters.PHOTO, on_photo))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
 
