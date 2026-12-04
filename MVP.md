@@ -17,9 +17,9 @@ no ordinary bot has.
 
 ## Out of scope (later, or never)
 
-- Google Classroom / WhatsApp sync — side-quest importers, phase 4
+- Google Classroom / WhatsApp sync — side-quest importers, phase 5
 - Notes browsing or search UI — never
-- People CRM — phase 3
+- People CRM — never. No contact tracking, no kept-warm nudges
 - Hosting
 
 ## Done-when checklist

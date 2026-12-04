@@ -2,6 +2,7 @@
 import os
 import sys
 import tempfile
+from pathlib import Path
 
 # Point the data dir at a temp folder BEFORE importing store,
 # and force the missing-key path for the brain.
@@ -164,6 +165,70 @@ def t_mark_done():
     assert store.mark_deadline_done("dbms") is None, "already done"
 
 
+def t_events_since_window():
+    assert store.xp_events_since(30), "this test run already awarded XP"
+
+
+def t_proof_prompt_grounded():
+    assert "record only" in brain.PROOF
+    assert "Receipts" in brain.PROOF
+
+
+def t_recap_prompt_speaks_first():
+    assert "unasked" in brain.RECAP
+    assert "pattern" in brain.RECAP
+    assert "real events only" in brain.RECAP
+
+
+def t_period_stats():
+    stats = store.period_stats(30)
+    assert stats["xp"] >= 20, "this run already awarded XP today"
+    assert stats["moves"] >= 2
+    assert stats["top_skill"] == "build"
+    assert stats["best_day"] is not None
+    assert stats["skills"].get("build", 0) >= 20, "per-skill map feeds the bars"
+    tiny = store.period_stats(0)
+    assert tiny["xp"] <= stats["xp"], "narrower window must not exceed wider one"
+
+
+def t_wrapped_archetypes():
+    import wrapped
+    ghost = {"moves": 0, "peak_hour": None}
+    assert wrapped.archetype(ghost, 0) == "GHOST"
+    night = {"moves": 3, "peak_hour": 23}
+    assert wrapped.archetype(night, 2) == "NIGHT GREMLIN"
+    morning = {"moves": 3, "peak_hour": 7}
+    assert wrapped.archetype(morning, 9) == "EARLY BIRD"
+    grinder = {"moves": 3, "peak_hour": 14}
+    assert wrapped.archetype(grinder, 8) == "UNSTOPPABLE"
+
+
+def t_page_renders():
+    import wrapped
+    stats = {"xp": 245, "moves": 33, "top_skill": "build", "top_skill_xp": 175,
+             "best_day": "2026-12-02", "best_day_xp": 45, "peak_hour": 23,
+             "skills": {"build": 175, "study": 70}}
+    out = str(Path(TMP) / "wrapped.html")
+    wrapped.render(stats, 245, 3, 4, out)
+    page = Path(out).read_text(encoding="utf-8")
+    assert "NIGHT GREMLIN" in page and 'data-n="245"' in page
+    assert "<canvas" in page and "Yo boss" in page
+    assert 'class="fill"' in page, "skill bars must survive as markup"
+
+
+def t_yo_boss_is_the_voice():
+    assert '"Yo boss"' in brain.SYSTEM
+
+
+def t_greet_exactly_once():
+    import bot
+    assert bot._greet("Noted.") == "Yo boss — Noted."
+    assert bot._greet("Yo boss, you did it") == "Yo boss, you did it"
+    assert bot._greet("Yo boss — Yo boss — You pushed 50 builds") == \
+        "Yo boss — You pushed 50 builds"
+    assert bot._greet("Yo boss\nYo boss! Get up") == "Yo boss — Get up"
+
+
 # --- documents ---
 
 
@@ -242,6 +307,14 @@ CHECKS = [
     ("quiz: parser tolerates numbering", t_quiz_parse),
     ("xp: 7-day pace counts recent", t_xp_days_counts_recent),
     ("store: /done closes a boss, once", t_mark_done),
+    ("proof: events window has receipts", t_events_since_window),
+    ("proof: prompt answers from record only", t_proof_prompt_grounded),
+    ("recap: prompt is grounded and speaks first", t_recap_prompt_speaks_first),
+    ("wrapped: period stats from the record", t_period_stats),
+    ("wrapped: archetype ladder", t_wrapped_archetypes),
+    ("wrapped: page renders interactive HTML", t_page_renders),
+    ("voice: Yo boss is in the system prompt", t_yo_boss_is_the_voice),
+    ("voice: greeting lands exactly once", t_greet_exactly_once),
     ("trajectory: prompt is grounded in the record", t_trajectory_prompt_grounded),
     ("documents: PDF text comes out", t_pdf_extracts_text),
     ("documents: garbage in, empty out, no crash", t_pdf_garbage_returns_empty),

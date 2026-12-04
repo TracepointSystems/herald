@@ -3,6 +3,7 @@ import asyncio
 import datetime
 import json
 import os
+import re
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -24,8 +25,37 @@ import documents
 import github_watch
 import store
 import weather
+import wrapped
 
 _pending_quiz = {}  # chat_id -> list of (item_id, question, answer)
+
+_GREETING = re.compile(r"^[\s*_>]*yo\s+boss[\s*_!\.,—:–-]*", re.I)
+
+
+def _greet(text):
+    """Exactly one 'Yo boss' opener, whatever the brain did."""
+    body = text.strip()
+    m = _GREETING.match(body)
+    if not m:
+        return f"Yo boss — {body}"
+    rest = body[m.end():]
+    if not _GREETING.match(rest):
+        return body  # the brain greeted once — keep its own styling
+    while True:  # stuttered greeting: collapse to one canonical opener
+        m = _GREETING.match(rest)
+        if not m:
+            break
+        rest = rest[m.end():]
+    return f"Yo boss — {rest.strip()}"
+
+
+async def _say(message, text):
+    await message.reply_text(_greet(text))
+
+
+async def _send(bot, chat_id, text):
+    """Job-sent messages greet exactly once too — the model can stutter."""
+    await bot.send_message(chat_id=int(chat_id), text=_greet(text))
 
 
 def context_block():
@@ -66,9 +96,10 @@ def make_brief():
 
 async def cmd_start(update, context):
     store.set_fact("chat_id", str(update.effective_chat.id))
-    await update.message.reply_text(
+    await _say(update.message,
         "Herald online. I track what you make, and where it's taking you.\n"
-        "/add | /due | /done | /note | /remember | /brief | /score | /quiz | /trajectory\n"
+        "/add | /due | /done | /note | /remember | /brief | /score | /quiz\n"
+        "/trajectory | /proof | /delete\n"
         "or just talk to me."
     )
 
@@ -76,10 +107,10 @@ async def cmd_start(update, context):
 async def cmd_add(update, context):
     parts = [p.strip() for p in " ".join(context.args).split("|")]
     if len(parts) < 2:
-        await update.message.reply_text("Use: /add title | YYYY-MM-DD | course")
+        await _say(update.message,"Use: /add title | YYYY-MM-DD | course")
         return
     store.add_deadline(parts[0], parts[1], parts[2] if len(parts) > 2 else "")
-    await update.message.reply_text(f"Side quest logged: {parts[0]}, due {parts[1]}.")
+    await _say(update.message,f"Side quest logged: {parts[0]}, due {parts[1]}.")
 
 
 def _boss_line(r):
@@ -99,53 +130,59 @@ def _boss_line(r):
 async def cmd_due(update, context):
     rows = store.open_deadlines()
     if not rows:
-        await update.message.reply_text("No bosses on the field. Suspiciously free.")
+        await _say(update.message,"No bosses on the field. Suspiciously free.")
         return
     msg = "\n".join(_boss_line(r) for r in rows)
-    await update.message.reply_text(msg)
+    await _say(update.message,msg)
 
 
 async def cmd_note(update, context):
     text = " ".join(context.args).strip()
     if not text:
-        await update.message.reply_text("Use: /note anything worth remembering")
+        await _say(update.message,"Use: /note anything worth remembering")
         return
     store.add_note(text)
-    await update.message.reply_text("Noted.")
+    await _say(update.message,"Noted.")
 
 
 async def cmd_remember(update, context):
     text = " ".join(context.args).strip()
     if not text:
-        await update.message.reply_text(
+        await _say(update.message,
             "Use: /remember a fact about you — e.g. /remember i tan easily"
         )
         return
     store.add_note(text, source="fact")
-    await update.message.reply_text("Locked in. I won't forget that one.")
+    await _say(update.message,"Locked in. I won't forget that one.")
 
 
 async def cmd_brief(update, context):
     text = await asyncio.to_thread(make_brief)
-    await update.message.reply_text(text)
+    await _say(update.message,text)
 
 
 async def cmd_trajectory(update, context):
     text = await asyncio.to_thread(brain.trajectory, context_block())
-    await update.message.reply_text(text)
+    await _say(update.message,text)
+
+
+async def cmd_proof(update, context):
+    events = store.xp_events_since(30)
+    text = await asyncio.to_thread(brain.proof, events, context_block())
+    await _say(update.message,text)
 
 
 async def cmd_done(update, context):
     part = " ".join(context.args).strip()
     if not part:
-        await update.message.reply_text("Use: /done part of the title — e.g. /done dbms")
+        await _say(update.message,"Use: /done part of the title — e.g. /done dbms")
         return
     row = store.mark_deadline_done(part)
     if not row:
-        await update.message.reply_text("No open boss matches that. /due shows the field.")
+        await _say(update.message,"No open boss matches that. /due shows the field.")
         return
     store.award_xp("grind", 10, f"boss slain: {row['title']}", source="boss")
-    await update.message.reply_text(
+    await _say(update.message,
         f"Boss slain: {row['title']}. +10 XP.\n/due to see what's left."
     )
 
@@ -168,7 +205,7 @@ async def cmd_quiz(update, context):
     chat_id = update.effective_chat.id
     notes = store.recent_notes(limit=15)
     if not notes:
-        await update.message.reply_text(
+        await _say(update.message,
             "No material yet. Send me notes or photos first, then quiz."
         )
         return
@@ -178,7 +215,7 @@ async def cmd_quiz(update, context):
     raw = await asyncio.to_thread(brain.make_quiz, notes_text, weak_pairs)
     parsed = _parse_quiz(raw)
     if not parsed:
-        await update.message.reply_text("Brain fumbled the quiz. Try /quiz again.")
+        await _say(update.message,"Brain fumbled the quiz. Try /quiz again.")
         return
     items = []
     topic = " ".join(context.args)[:60] if context.args else ""
@@ -187,7 +224,7 @@ async def cmd_quiz(update, context):
     _pending_quiz[chat_id] = items
     lines = ["Quiz time. Answer all, then send your answers in one message.\n"]
     lines += [f"{i}. {q}" for i, (_, q, _) in enumerate(items, 1)]
-    await update.message.reply_text("\n".join(lines))
+    await _say(update.message,"\n".join(lines))
 
 
 async def _grade_pending(update, chat_id):
@@ -198,7 +235,7 @@ async def _grade_pending(update, chat_id):
         start = raw.index("{")
         results = json.loads(raw[start:])["results"]
     except (ValueError, KeyError, json.JSONDecodeError):
-        await update.message.reply_text("Grading glitched. Quiz voided — /quiz again.")
+        await _say(update.message,"Grading glitched. Quiz voided — /quiz again.")
         return
     score = 0
     lines = []
@@ -222,7 +259,37 @@ async def _grade_pending(update, chat_id):
         head += " Clean sweep."
     elif score == 0:
         head += " Rough one. The misses will come back, reworded."
-    await update.message.reply_text(head + "\n" + "\n".join(lines))
+    await _say(update.message,head + "\n" + "\n".join(lines))
+
+
+def _make_wrapped():
+    """The monthly page + brain recap. Sync — run in a thread."""
+    stats = store.period_stats(30)
+    total = store.total_xp()
+    out_dir = DATA_DIR / "wrapped"
+    out_dir.mkdir(exist_ok=True)
+    path = wrapped.render(
+        stats, total, total // 100 + 1, store.streak(),
+        str(out_dir / f"wrapped-{datetime.date.today():%Y-%m}.html"),
+    )
+    recap = brain.recap(store.xp_events_since(30), context_block())
+    return path, recap
+
+
+async def cmd_delete(update, context):
+    """Wipe the stored wrapped pages — they earn their keep, then they go."""
+    out_dir = DATA_DIR / "wrapped"
+    files = sorted(out_dir.glob("*.html")) if out_dir.exists() else []
+    if not files:
+        await _say(update.message, "No wrapped pages on disk. Nothing to wipe.")
+        return
+    size = sum(f.stat().st_size for f in files)
+    for f in files:
+        f.unlink()
+    await _say(
+        update.message,
+        f"Wiped {len(files)} wrapped page(s), freed {size / 1024:.0f} KB.",
+    )
 
 
 async def cmd_score(update, context):
@@ -236,7 +303,7 @@ async def cmd_score(update, context):
         lines.append(f"Streak: {streak} days")
     for row in store.xp_by_skill():
         lines.append(f"  {row['skill']}: {row['xp']} XP ({row['events']} moves)")
-    await update.message.reply_text("\n".join(lines))
+    await _say(update.message,"\n".join(lines))
 
 
 async def on_photo(update, context):
@@ -247,13 +314,13 @@ async def on_photo(update, context):
     except Exception:
         caption = (update.message.caption or "").strip()
         store.add_note(f"[photo, unread] {caption}".strip(), source="photo")
-        await update.message.reply_text(
+        await _say(update.message,
             "Filed it, but this brain can't read images yet. "
             "Tell me in words if something in it matters."
         )
         return
     store.add_note(text, source="photo")
-    await update.message.reply_text("Read it and stored it:\n" + text[:500])
+    await _say(update.message,"Read it and stored it:\n" + text[:500])
 
 
 async def on_document(update, context):
@@ -269,7 +336,7 @@ async def on_document(update, context):
         (files_dir / doc.file_name).write_bytes(data)
         caption = (update.message.caption or "").strip()
         store.add_note(f"[file: {doc.file_name}] {caption}".strip(), source="file")
-        await update.message.reply_text(
+        await _say(update.message,
             f"No readable text in {doc.file_name} — kept the raw file anyway. "
             "If it's scanned pages, photograph them instead."
         )
@@ -277,7 +344,7 @@ async def on_document(update, context):
     pieces = documents.chunks(text)
     for piece in pieces:
         store.add_note(piece, source="pdf")
-    await update.message.reply_text(
+    await _say(update.message,
         f"Read {doc.file_name} — {len(pieces)} chunk(s) stored. "
         "It's quiz fuel now: /quiz"
     )
@@ -289,14 +356,32 @@ async def on_text(update, context):
         await _grade_pending(update, chat_id)
         return
     reply = await asyncio.to_thread(brain.chat, update.message.text, context_block())
-    await update.message.reply_text(reply)
+    await _say(update.message,reply)
 
 
 async def job_brief(context: ContextTypes.DEFAULT_TYPE):
     chat_id = store.get_fact("chat_id")
     if chat_id:
         text = await asyncio.to_thread(make_brief)
-        await context.bot.send_message(chat_id=int(chat_id), text=text)
+        await _send(context.bot, chat_id, text)
+
+
+async def job_recap(context: ContextTypes.DEFAULT_TYPE):
+    """Last day of the month: the Wrapped page arrives, unasked."""
+    chat_id = store.get_fact("chat_id")
+    if not chat_id:
+        return
+    path, recap = await asyncio.to_thread(_make_wrapped)
+    month = datetime.date.today().strftime("%B")
+    await _send(context.bot, chat_id, recap)
+    with open(path, "rb") as f:
+        await context.bot.send_document(
+            chat_id=int(chat_id),
+            document=f,
+            filename=Path(path).name,
+            caption=f"Your {month} wrapped — open it in a browser. "
+            "/delete wipes it when you're done.",
+        )
 
 
 async def job_xp(context: ContextTypes.DEFAULT_TYPE):
@@ -308,7 +393,7 @@ async def job_xp(context: ContextTypes.DEFAULT_TYPE):
         text = await asyncio.to_thread(
             brain.announce, awarded, total, level, context_block()
         )
-        await context.bot.send_message(chat_id=int(chat_id), text=text)
+        await _send(context.bot, chat_id, text)
 
 
 def main():
@@ -328,6 +413,8 @@ def main():
     app.add_handler(CommandHandler("brief", cmd_brief))
     app.add_handler(CommandHandler("trajectory", cmd_trajectory))
     app.add_handler(CommandHandler("done", cmd_done))
+    app.add_handler(CommandHandler("proof", cmd_proof))
+    app.add_handler(CommandHandler("delete", cmd_delete))
     app.add_handler(CommandHandler("score", cmd_score))
     app.add_handler(CommandHandler("quiz", cmd_quiz))
     app.add_handler(MessageHandler(filters.PHOTO, on_photo))
@@ -336,6 +423,9 @@ def main():
 
     tz = ZoneInfo(os.getenv("TIMEZONE", "Asia/Kolkata"))
     app.job_queue.run_daily(job_brief, time=datetime.time(hour=8, tzinfo=tz))
+    app.job_queue.run_monthly(
+        job_recap, when=datetime.time(hour=19, tzinfo=tz), day=-1  # last day of month
+    )
     app.job_queue.run_repeating(job_xp, interval=6 * 3600, first=60)
 
     print("Herald is live. Ctrl+C to stop.")

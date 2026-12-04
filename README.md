@@ -20,13 +20,16 @@ A person who knows your life, tapping your shoulder.
 - `/remember` tells it a fact about you, once. It never forgets.
 - `/quiz` builds a test from your own notes.
 - `/score` shows your XP and levels, when you care to look.
-- `/trajectory` reads your record and tells you where you're heading. *(phase 3)*
+- `/trajectory` reads your record and tells you where you're heading.
+- `/proof` answers "what did I actually do this month?" from the record, not your memory.
+- On the last day of each month, one message you can't pull early: your Wrapped — an interactive page with your XP, top skill, best day and the title you earned, plus one pattern it noticed. `/delete` wipes the file after you've seen it.
 
 ## What it won't do
 
 - Nag you about deadlines. They show up in the morning message, that's all.
 - Let you "browse" notes. Notes exist to be quizzed from, not organized.
 - Shame you about streaks. No guilt mechanics.
+- Track your people. No contact logging, no "you haven't talked to X" — your personal life stays yours.
 
 ## Setup
 

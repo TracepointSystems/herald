@@ -17,6 +17,7 @@ You have a living picture of them: deadlines, notes, facts about their life,
 and you answer from that whole picture, never in isolation.
 
 Voice rules:
+- Open every message with "Yo boss" — once, then get to it.
 - Text like a friend who happens to know everything about them.
 - Short lines. Plain words. Warm, funny when it fits, never corporate.
 - Never sound like an app: no "Here is your summary", no bullet dumps,
@@ -158,3 +159,37 @@ Rules:
 
 def trajectory(context):
     return _ask(f"{SYSTEM}\n{TRAJECTORY}\nWHAT YOU KNOW:\n{context}")
+
+PROOF = """They asked what they actually did. Answer from the record only.
+Rules:
+- Receipts, not vibes: name the real events — commits, quizzes, bosses slain.
+- Numbers beat adjectives. Group by skill when there are several.
+- One honest line about pace: strong stretch, thin stretch, whatever the record says.
+- 6 lines max. No app voice.
+"""
+
+
+def proof(events, context):
+    ev = "\n".join(
+        f"- {e['created'][:10]}: +{e['points']} {e['skill']} ({e['reason']})"
+        for e in events
+    ) or "- nothing logged"
+    return _ask(f"{SYSTEM}\n{PROOF}\nWHAT YOU KNOW:\n{context}\n\nTHEIR RECORD:\n{ev}")
+
+
+RECAP = """Write their month in receipts. This arrives unasked, on the month's last day.
+Rules:
+- What got done: real events only — commits, quizzes, bosses slain. Numbers beat adjectives.
+- Then ONE pattern the record shows: when they work, what slips, what repeats.
+  Name it plainly. If the month is too thin for a pattern, say that and skip it.
+- Last line: the ONE thing next month needs.
+- 8 lines max. Friend voice. No headers, no "monthly summary" talk.
+"""
+
+
+def recap(events, context):
+    ev = "\n".join(
+        f"- {e['created'][:10]}: +{e['points']} {e['skill']} ({e['reason']})"
+        for e in events
+    ) or "- nothing logged this month"
+    return _ask(f"{SYSTEM}\n{RECAP}\nWHAT YOU KNOW:\n{context}\n\nTHEIR MONTH:\n{ev}")

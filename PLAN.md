@@ -35,7 +35,7 @@ One brain, one memory, one chat. The modes are moods, not apps.
 
 ## The engine (the 70%)
 
-Under the companion sits the model of you: skills, output, people, obligations,
+Under the companion sits the model of you: skills, output, obligations,
 life context. Deadline bots model dates; notes apps model files; Herald models
 **you** — and that's exactly why the friend mode works. "You'll get tanned"
 only lands if it knows your skin, your schedule AND the sun.
@@ -55,10 +55,16 @@ The engine is the differentiation. The companion is what you actually see.
 ## The goal (v1.0)
 
 1. The companion voice: one persona, five modes
-2. The model of you: skills, output, people, obligations, life context
+2. The model of you: skills, output, obligations, life context
 3. GitHub watcher: output becomes XP, silently
 4. `/trajectory` + what-if: the oracle answers honestly
 5. `/proof`: the mirror shows receipts
+
+## What Herald will never do
+
+- Track your people. No contact logging, no kept-warm nudges, no
+  "you haven't talked to X". Personal relationships stay out of the record.
+  The record holds your work and your life context — never who you call.
 
 ## Principles
 
@@ -71,9 +77,10 @@ The engine is the differentiation. The companion is what you actually see.
 | Phase | Name | Output |
 |---|---|---|
 | 0 | Skeleton | Bot answers, stores, briefs (done) |
-| 1 | The friend | Persona, life-context briefs, GitHub XP, `/score` |
-| 2 | Oracle + game master | `/trajectory`, what-if, bosses, quiz calibration |
-| 3 | Mirror + people | `/proof`, CRM lite |
-| 4 | Feeds + always-on | Side-quest importers, free hosting |
+| 1 | The friend | Persona, life-context briefs, `/remember` (done) |
+| 2 | The game master | XP engine, GitHub watcher, `/score`, boss HP (done) |
+| 3 | The oracle | `/quiz`, `/trajectory`, what-if, `/done` (done) |
+| 4 | The mirror | `/proof`, weekly recap that speaks first |
+| 5 | Always-on + feeds | Free hosting, optional side-quest importers |
 
 Details in ROADMAP.md. Week-one scope in MVP.md. Parts in ARCHITECTURE.md.
