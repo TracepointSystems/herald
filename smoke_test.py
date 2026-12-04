@@ -2,6 +2,7 @@
 import os
 import sys
 import tempfile
+from pathlib import Path
 
 # Point the data dir at a temp folder BEFORE importing store,
 # and force the missing-key path for the brain.
@@ -179,6 +180,35 @@ def t_recap_prompt_speaks_first():
     assert "real events only" in brain.RECAP
 
 
+def t_week_stats():
+    stats = store.week_stats()
+    assert stats["xp"] >= 20, "this run already awarded XP today"
+    assert stats["moves"] >= 2
+    assert stats["top_skill"] == "build"
+    assert stats["best_day"] is not None
+
+
+def t_wrapped_archetypes():
+    import wrapped
+    ghost = {"moves": 0, "peak_hour": None}
+    assert wrapped.archetype(ghost, 0) == "GHOST"
+    night = {"moves": 3, "peak_hour": 23}
+    assert wrapped.archetype(night, 2) == "NIGHT GREMLIN"
+    morning = {"moves": 3, "peak_hour": 7}
+    assert wrapped.archetype(morning, 9) == "EARLY BIRD"
+    grinder = {"moves": 3, "peak_hour": 14}
+    assert wrapped.archetype(grinder, 8) == "UNSTOPPABLE"
+
+
+def t_card_renders():
+    import wrapped
+    stats = {"xp": 245, "moves": 33, "top_skill": "build", "top_skill_xp": 175,
+             "best_day": "2026-12-02", "best_day_xp": 45, "peak_hour": 23}
+    out = str(Path(TMP) / "wrapped.png")
+    wrapped.render(stats, 245, 3, 4, out)
+    assert os.path.getsize(out) > 10000, "card file suspiciously small"
+
+
 # --- documents ---
 
 
@@ -260,6 +290,9 @@ CHECKS = [
     ("proof: events window has receipts", t_events_since_window),
     ("proof: prompt answers from record only", t_proof_prompt_grounded),
     ("recap: prompt is grounded and speaks first", t_recap_prompt_speaks_first),
+    ("wrapped: week stats from the record", t_week_stats),
+    ("wrapped: archetype ladder", t_wrapped_archetypes),
+    ("wrapped: card renders a real PNG", t_card_renders),
     ("trajectory: prompt is grounded in the record", t_trajectory_prompt_grounded),
     ("documents: PDF text comes out", t_pdf_extracts_text),
     ("documents: garbage in, empty out, no crash", t_pdf_garbage_returns_empty),
