@@ -244,3 +244,38 @@ def xp_events_since(days=30):
             "SELECT * FROM xp_events WHERE created >= datetime('now', ?) ORDER BY id",
             (f"-{days} days",),
         ).fetchall()
+
+
+def week_stats():
+    """The wrapped card's numbers: XP, moves, top skill, best day, peak hour."""
+    with _conn() as c:
+        rows = c.execute(
+            "SELECT * FROM xp_events WHERE created >= datetime('now', '-7 days') "
+            "ORDER BY id"
+        ).fetchall()
+    skills = {}
+    days = {}
+    hours = []
+    for r in rows:
+        skills[r["skill"]] = skills.get(r["skill"], 0) + r["points"]
+        d = r["created"][:10]
+        days[d] = days.get(d, 0) + r["points"]
+        try:
+            hours.append(int(r["created"][11:13]))
+        except (ValueError, IndexError):
+            pass
+    top_skill = max(skills, key=skills.get) if skills else None
+    best_day = max(days, key=days.get) if days else None
+    peak_hour = None
+    if hours:
+        from collections import Counter
+        peak_hour = Counter(hours).most_common(1)[0][0]
+    return {
+        "xp": sum(r["points"] for r in rows),
+        "moves": len(rows),
+        "top_skill": top_skill,
+        "top_skill_xp": skills[top_skill] if top_skill else 0,
+        "best_day": best_day,
+        "best_day_xp": days[best_day] if best_day else 0,
+        "peak_hour": peak_hour,
+    }
