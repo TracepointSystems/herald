@@ -107,6 +107,23 @@ def t_weather_survives_failure():
         weather.requests.get = orig
 
 
+def t_xp_award_and_total():
+    store.award_xp("build", 5, "commit:abc", source="github")
+    store.award_xp("build", 15, "repo:x/herald", source="github")
+    assert store.total_xp() == 20
+    rows = store.xp_by_skill()
+    assert rows[0]["skill"] == "build" and rows[0]["xp"] == 20
+
+
+def t_xp_dedupe_guard():
+    assert store.event_exists("github", "commit:abc")
+    assert not store.event_exists("github", "commit:nope")
+
+
+def t_streak_counts_today():
+    assert store.streak() >= 1, "an event exists today, streak must be >= 1"
+
+
 CHECKS = [
     ("store.init", t_init),
     ("store: add + list deadline", t_add_deadline),
@@ -116,6 +133,9 @@ CHECKS = [
     ("brain: missing key = friendly error", t_lazy_client_friendly_error),
     ("weather: parses max uv + temp", t_weather_parses_max),
     ("weather: survives network failure", t_weather_survives_failure),
+    ("xp: award + per-skill total", t_xp_award_and_total),
+    ("xp: dedupe guard", t_xp_dedupe_guard),
+    ("xp: streak counts today", t_streak_counts_today),
 ]
 
 if __name__ == "__main__":
