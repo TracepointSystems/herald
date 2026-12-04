@@ -164,6 +164,29 @@ def t_mark_done():
     assert store.mark_deadline_done("dbms") is None, "already done"
 
 
+def t_people_lifecycle():
+    store.add_person("Prof Sharma", "DBMS prof, strict about deadlines")
+    rows = store.people_list()
+    assert rows[0]["name"] == "Prof Sharma" and rows[0]["last_contact"] is None
+    hit = store.log_contact("sharma", "discussed the project")
+    assert hit and hit["name"] == "Prof Sharma", "fuzzy name must match"
+    assert store.log_contact("nobody") is None
+    fresh = store.people_going_cold(0)
+    assert fresh[0]["silent_days"] == 0, "just met, so zero silent days"
+    assert store.people_going_cold(14) == [], "fresh contact is not cold"
+    notes = [n for n in store.recent_notes() if "Prof Sharma" in n["content"]]
+    assert notes, "the contact note must land in notes"
+
+
+def t_events_since_window():
+    assert store.xp_events_since(30), "this test run already awarded XP"
+
+
+def t_proof_prompt_grounded():
+    assert "record only" in brain.PROOF
+    assert "Receipts" in brain.PROOF
+
+
 # --- documents ---
 
 
@@ -242,6 +265,9 @@ CHECKS = [
     ("quiz: parser tolerates numbering", t_quiz_parse),
     ("xp: 7-day pace counts recent", t_xp_days_counts_recent),
     ("store: /done closes a boss, once", t_mark_done),
+    ("people: add, meet, stay warm", t_people_lifecycle),
+    ("proof: events window has receipts", t_events_since_window),
+    ("proof: prompt answers from record only", t_proof_prompt_grounded),
     ("trajectory: prompt is grounded in the record", t_trajectory_prompt_grounded),
     ("documents: PDF text comes out", t_pdf_extracts_text),
     ("documents: garbage in, empty out, no crash", t_pdf_garbage_returns_empty),
