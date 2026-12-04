@@ -46,19 +46,23 @@ def poll():
                 if not store.event_exists("github", reason):
                     store.award_xp("build", XP_PER_REPO, reason, source="github")
                     awarded.append(("build", XP_PER_REPO, f"started {repo['name']}"))
-            commits = _get(f"https://api.github.com/repos/{name}/commits",
-                           since=since.isoformat(), per_page=100)
-            for cm in commits:
-                author = (cm.get("author") or {}).get("login")
-                if author and author.lower() != USER.lower():
-                    continue
-                reason = f"commit:{cm['sha']}"
-                if store.event_exists("github", reason):
-                    continue
-                msg = cm["commit"]["message"].splitlines()[0][:60]
-                store.award_xp("build", XP_PER_COMMIT, reason, source="github")
-                awarded.append(("build", XP_PER_COMMIT,
-                                f"{repo['name']}: {msg}"))
+            branches = _get(f"https://api.github.com/repos/{name}/branches",
+                            per_page=100)
+            for br in branches:
+                commits = _get(
+                    f"https://api.github.com/repos/{name}/commits",
+                    sha=br["name"], since=since.isoformat(), per_page=100)
+                for cm in commits:
+                    author = (cm.get("author") or {}).get("login")
+                    if author and author.lower() != USER.lower():
+                        continue
+                    reason = f"commit:{cm['sha']}"
+                    if store.event_exists("github", reason):
+                        continue
+                    msg = cm["commit"]["message"].splitlines()[0][:60]
+                    store.award_xp("build", XP_PER_COMMIT, reason, source="github")
+                    awarded.append(("build", XP_PER_COMMIT,
+                                    f"{repo['name']}: {msg}"))
     except Exception:
         return awarded
     store.set_fact("github_last_check", now.isoformat())
