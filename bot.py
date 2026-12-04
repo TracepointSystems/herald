@@ -47,6 +47,15 @@ def context_block():
     lines.append("RECENT MATERIAL:")
     notes = store.recent_notes()
     lines += [f"- {n['content'][:200]}" for n in notes] or ["- none"]
+    lines.append("STUDY RECORD (quiz accuracy):")
+    stats = store.quiz_stats()
+    lines += [
+        f"- {s['topic'] or 'general'}: {(s['asked'] or 0) - (s['wrong'] or 0)}/{s['asked'] or 0} right"
+        for s in stats if s["asked"]
+    ] or ["- no quizzes yet"]
+    lines.append(
+        f"PACE: {store.xp_days(7)} XP in the last 7 days, streak {store.streak()} day(s)"
+    )
     return "\n".join(lines)
 
 
@@ -58,7 +67,7 @@ async def cmd_start(update, context):
     store.set_fact("chat_id", str(update.effective_chat.id))
     await update.message.reply_text(
         "Herald online. I track what you make, and where it's taking you.\n"
-        "/add | /due | /note | /remember | /brief | /score | /quiz\n"
+        "/add | /due | /note | /remember | /brief | /score | /quiz | /trajectory\n"
         "or just talk to me."
     )
 
@@ -117,6 +126,11 @@ async def cmd_remember(update, context):
 
 async def cmd_brief(update, context):
     text = await asyncio.to_thread(make_brief)
+    await update.message.reply_text(text)
+
+
+async def cmd_trajectory(update, context):
+    text = await asyncio.to_thread(brain.trajectory, context_block())
     await update.message.reply_text(text)
 
 
@@ -269,6 +283,7 @@ def main():
     app.add_handler(CommandHandler("note", cmd_note))
     app.add_handler(CommandHandler("remember", cmd_remember))
     app.add_handler(CommandHandler("brief", cmd_brief))
+    app.add_handler(CommandHandler("trajectory", cmd_trajectory))
     app.add_handler(CommandHandler("score", cmd_score))
     app.add_handler(CommandHandler("quiz", cmd_quiz))
     app.add_handler(MessageHandler(filters.PHOTO, on_photo))

@@ -150,6 +150,17 @@ def t_quiz_parse():
     assert parsed[1] == ("Define PK", "unique id"), parsed
 
 
+def t_xp_days_counts_recent():
+    assert store.xp_days(7) >= 20, "today's events must count toward the pace"
+    assert store.xp_days(0) <= store.xp_days(7)
+
+
+def t_trajectory_prompt_grounded():
+    assert "quiz accuracy" in brain.TRAJECTORY
+    assert "gap" in brain.TRAJECTORY.lower()
+    assert "cascade" in brain.SYSTEM
+
+
 CHECKS = [
     ("store.init", t_init),
     ("store: add + list deadline", t_add_deadline),
@@ -166,6 +177,8 @@ CHECKS = [
     ("quiz: misses become weak spots", t_quiz_weak_items),
     ("quiz: per-topic stats", t_quiz_stats),
     ("quiz: parser tolerates numbering", t_quiz_parse),
+    ("xp: 7-day pace counts recent", t_xp_days_counts_recent),
+    ("trajectory: prompt is grounded in the record", t_trajectory_prompt_grounded),
 ]
 
 if __name__ == "__main__":
