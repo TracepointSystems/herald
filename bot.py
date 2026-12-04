@@ -30,8 +30,10 @@ _pending_quiz = {}  # chat_id -> list of (item_id, question, answer)
 
 
 async def _say(message, text):
-    """Every Herald message opens the same way."""
-    await message.reply_text(f"Yo boss — {text}")
+    """Every Herald message opens the same way — once."""
+    if not text.lstrip().lower().startswith("yo boss"):
+        text = f"Yo boss — {text}"
+    await message.reply_text(text)
 
 
 def context_block():
