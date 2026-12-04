@@ -133,3 +133,21 @@ def event_exists(source, reason):
             (source, reason),
         ).fetchone()
         return row is not None
+
+
+def streak():
+    """Consecutive days with at least one XP event, counting back from today."""
+    with _conn() as c:
+        rows = c.execute(
+            "SELECT DISTINCT date(created) AS d FROM xp_events ORDER BY d DESC"
+        ).fetchall()
+    days = {r["d"] for r in rows}
+    import datetime as _dt
+    cur = _dt.date.today()
+    if cur.isoformat() not in days:
+        cur -= _dt.timedelta(days=1)  # today not over yet; start from yesterday
+    n = 0
+    while cur.isoformat() in days:
+        n += 1
+        cur -= _dt.timedelta(days=1)
+    return n

@@ -19,6 +19,7 @@ from telegram.ext import (
 )
 
 import brain
+import github_watch
 import store
 import weather
 
@@ -54,7 +55,7 @@ async def cmd_start(update, context):
     store.set_fact("chat_id", str(update.effective_chat.id))
     await update.message.reply_text(
         "Herald online. I track what you make, and where it's taking you.\n"
-        "/add deadline | /due | /note | /remember a fact | /brief\n"
+        "/add | /due | /note | /remember | /brief | /score\n"
         "or just talk to me."
     )
 
@@ -68,12 +69,26 @@ async def cmd_add(update, context):
     await update.message.reply_text(f"Side quest logged: {parts[0]}, due {parts[1]}.")
 
 
+def _boss_line(r):
+    try:
+        days = (datetime.date.fromisoformat(r["due"]) - datetime.date.today()).days
+    except ValueError:
+        return f"- {r['title']} ({r['course']}) — {r['due']}"
+    if days < 0:
+        hp = f"OVERDUE by {-days}d"
+    elif days == 0:
+        hp = "FINAL HIT — due today"
+    else:
+        hp = f"HP {days}d"
+    return f"- {r['title']} ({r['course']}) — {hp}"
+
+
 async def cmd_due(update, context):
     rows = store.open_deadlines()
     if not rows:
-        await update.message.reply_text("Nothing due. Suspiciously free.")
+        await update.message.reply_text("No bosses on the field. Suspiciously free.")
         return
-    msg = "\n".join(f"- {r['title']} ({r['course']}) — {r['due']}" for r in rows)
+    msg = "\n".join(_boss_line(r) for r in rows)
     await update.message.reply_text(msg)
 
 
@@ -100,6 +115,20 @@ async def cmd_remember(update, context):
 async def cmd_brief(update, context):
     text = await asyncio.to_thread(make_brief)
     await update.message.reply_text(text)
+
+
+async def cmd_score(update, context):
+    total = store.total_xp()
+    level = total // 100 + 1
+    progress = total % 100
+    bar = "█" * (progress // 10) + "░" * (10 - progress // 10)
+    lines = [f"LEVEL {level} — {total} XP", f"{bar} {progress}/100 to next"]
+    streak = store.streak()
+    if streak > 1:
+        lines.append(f"Streak: {streak} days")
+    for row in store.xp_by_skill():
+        lines.append(f"  {row['skill']}: {row['xp']} XP ({row['events']} moves)")
+    await update.message.reply_text("\n".join(lines))
 
 
 async def on_photo(update, context):
@@ -131,6 +160,18 @@ async def job_brief(context: ContextTypes.DEFAULT_TYPE):
         await context.bot.send_message(chat_id=int(chat_id), text=text)
 
 
+async def job_xp(context: ContextTypes.DEFAULT_TYPE):
+    chat_id = store.get_fact("chat_id")
+    awarded = await asyncio.to_thread(github_watch.poll)
+    if awarded and chat_id:
+        total = sum(p for _, p, _ in awarded)
+        lines = [f"XP drop: +{total}"]
+        lines += [f"+{p} {s} — {r}" for s, p, r in awarded[:5]]
+        if len(awarded) > 5:
+            lines.append(f"...and {len(awarded) - 5} more")
+        await context.bot.send_message(chat_id=int(chat_id), text="\n".join(lines))
+
+
 def main():
     missing = [k for k in ("TELEGRAM_BOT_TOKEN", "BRAIN_API_KEY") if not os.getenv(k)]
     if missing:
@@ -146,11 +187,13 @@ def main():
     app.add_handler(CommandHandler("note", cmd_note))
     app.add_handler(CommandHandler("remember", cmd_remember))
     app.add_handler(CommandHandler("brief", cmd_brief))
+    app.add_handler(CommandHandler("score", cmd_score))
     app.add_handler(MessageHandler(filters.PHOTO, on_photo))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
 
     tz = ZoneInfo(os.getenv("TIMEZONE", "Asia/Kolkata"))
     app.job_queue.run_daily(job_brief, time=datetime.time(hour=8, tzinfo=tz))
+    app.job_queue.run_repeating(job_xp, interval=6 * 3600, first=60)
 
     print("Herald is live. Ctrl+C to stop.")
     app.run_polling()
