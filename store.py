@@ -70,6 +70,19 @@ def open_deadlines():
         ).fetchall()
 
 
+def mark_deadline_done(title_part):
+    """Close the first open deadline whose title contains title_part. Returns it or None."""
+    with _conn() as c:
+        row = c.execute(
+            "SELECT * FROM deadlines WHERE done = 0 AND title LIKE ? "
+            "ORDER BY due LIMIT 1",
+            (f"%{title_part}%",),
+        ).fetchone()
+        if row:
+            c.execute("UPDATE deadlines SET done = 1 WHERE id = ?", (row["id"],))
+        return row
+
+
 def add_note(content, source="text"):
     with _conn() as c:
         c.execute("INSERT INTO notes(content, source) VALUES(?, ?)", (content, source))

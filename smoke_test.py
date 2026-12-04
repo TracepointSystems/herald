@@ -157,6 +157,13 @@ def t_xp_days_counts_recent():
     assert store.xp_days(0) <= store.xp_days(7)
 
 
+def t_mark_done():
+    row = store.mark_deadline_done("dbms")
+    assert row and row["title"] == "DBMS assignment", row
+    assert store.open_deadlines() == [], "done deadline must leave the open list"
+    assert store.mark_deadline_done("dbms") is None, "already done"
+
+
 # --- documents ---
 
 
@@ -234,6 +241,7 @@ CHECKS = [
     ("quiz: per-topic stats", t_quiz_stats),
     ("quiz: parser tolerates numbering", t_quiz_parse),
     ("xp: 7-day pace counts recent", t_xp_days_counts_recent),
+    ("store: /done closes a boss, once", t_mark_done),
     ("trajectory: prompt is grounded in the record", t_trajectory_prompt_grounded),
     ("documents: PDF text comes out", t_pdf_extracts_text),
     ("documents: garbage in, empty out, no crash", t_pdf_garbage_returns_empty),
