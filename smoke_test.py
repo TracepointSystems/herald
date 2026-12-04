@@ -186,6 +186,7 @@ def t_period_stats():
     assert stats["moves"] >= 2
     assert stats["top_skill"] == "build"
     assert stats["best_day"] is not None
+    assert stats["skills"].get("build", 0) >= 20, "per-skill map feeds the bars"
     tiny = store.period_stats(0)
     assert tiny["xp"] <= stats["xp"], "narrower window must not exceed wider one"
 
@@ -202,13 +203,21 @@ def t_wrapped_archetypes():
     assert wrapped.archetype(grinder, 8) == "UNSTOPPABLE"
 
 
-def t_card_renders():
+def t_page_renders():
     import wrapped
     stats = {"xp": 245, "moves": 33, "top_skill": "build", "top_skill_xp": 175,
-             "best_day": "2026-12-02", "best_day_xp": 45, "peak_hour": 23}
-    out = str(Path(TMP) / "wrapped.png")
+             "best_day": "2026-12-02", "best_day_xp": 45, "peak_hour": 23,
+             "skills": {"build": 175, "study": 70}}
+    out = str(Path(TMP) / "wrapped.html")
     wrapped.render(stats, 245, 3, 4, out)
-    assert os.path.getsize(out) > 10000, "card file suspiciously small"
+    page = Path(out).read_text(encoding="utf-8")
+    assert "NIGHT GREMLIN" in page and 'data-n="245"' in page
+    assert "<canvas" in page and "Yo boss" in page
+    assert 'class="fill"' in page, "skill bars must survive as markup"
+
+
+def t_yo_boss_is_the_voice():
+    assert '"Yo boss"' in brain.SYSTEM
 
 
 # --- documents ---
@@ -294,7 +303,8 @@ CHECKS = [
     ("recap: prompt is grounded and speaks first", t_recap_prompt_speaks_first),
     ("wrapped: period stats from the record", t_period_stats),
     ("wrapped: archetype ladder", t_wrapped_archetypes),
-    ("wrapped: card renders a real PNG", t_card_renders),
+    ("wrapped: page renders interactive HTML", t_page_renders),
+    ("voice: Yo boss is in the system prompt", t_yo_boss_is_the_voice),
     ("trajectory: prompt is grounded in the record", t_trajectory_prompt_grounded),
     ("documents: PDF text comes out", t_pdf_extracts_text),
     ("documents: garbage in, empty out, no crash", t_pdf_garbage_returns_empty),
