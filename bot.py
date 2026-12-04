@@ -24,6 +24,7 @@ import documents
 import github_watch
 import store
 import weather
+import wrapped
 
 _pending_quiz = {}  # chat_id -> list of (item_id, question, answer)
 
@@ -69,7 +70,7 @@ async def cmd_start(update, context):
     await update.message.reply_text(
         "Herald online. I track what you make, and where it's taking you.\n"
         "/add | /due | /done | /note | /remember | /brief | /score | /quiz\n"
-        "/trajectory | /proof\n"
+        "/trajectory | /proof | /wrapped\n"
         "or just talk to me."
     )
 
@@ -232,6 +233,24 @@ async def _grade_pending(update, chat_id):
     await update.message.reply_text(head + "\n" + "\n".join(lines))
 
 
+def _make_wrapped():
+    """Card + brain caption. Sync — run in a thread."""
+    stats = store.week_stats()
+    total = store.total_xp()
+    path = wrapped.render(
+        stats, total, total // 100 + 1, store.streak(),
+        str(DATA_DIR / "wrapped.png"),
+    )
+    caption = brain.recap(store.xp_events_since(7), context_block())
+    return path, caption[:1000]  # Telegram caption limit is 1024
+
+
+async def cmd_wrapped(update, context):
+    path, caption = await asyncio.to_thread(_make_wrapped)
+    with open(path, "rb") as f:
+        await update.message.reply_photo(photo=f, caption=caption)
+
+
 async def cmd_score(update, context):
     total = store.total_xp()
     level = total // 100 + 1
@@ -307,13 +326,15 @@ async def job_brief(context: ContextTypes.DEFAULT_TYPE):
 
 
 async def job_recap(context: ContextTypes.DEFAULT_TYPE):
-    """Sunday evening: the mirror speaks first. The week in receipts."""
+    """Sunday evening: the mirror speaks first. Card + week in receipts."""
     chat_id = store.get_fact("chat_id")
     if not chat_id:
         return
-    events = store.xp_events_since(7)
-    text = await asyncio.to_thread(brain.recap, events, context_block())
-    await context.bot.send_message(chat_id=int(chat_id), text=text)
+    path, caption = await asyncio.to_thread(_make_wrapped)
+    with open(path, "rb") as f:
+        await context.bot.send_photo(
+            chat_id=int(chat_id), photo=f, caption=caption
+        )
 
 
 async def job_xp(context: ContextTypes.DEFAULT_TYPE):
@@ -346,6 +367,7 @@ def main():
     app.add_handler(CommandHandler("trajectory", cmd_trajectory))
     app.add_handler(CommandHandler("done", cmd_done))
     app.add_handler(CommandHandler("proof", cmd_proof))
+    app.add_handler(CommandHandler("wrapped", cmd_wrapped))
     app.add_handler(CommandHandler("score", cmd_score))
     app.add_handler(CommandHandler("quiz", cmd_quiz))
     app.add_handler(MessageHandler(filters.PHOTO, on_photo))
