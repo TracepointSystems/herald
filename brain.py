@@ -158,3 +158,19 @@ Rules:
 
 def trajectory(context):
     return _ask(f"{SYSTEM}\n{TRAJECTORY}\nWHAT YOU KNOW:\n{context}")
+
+PROOF = """They asked what they actually did. Answer from the record only.
+Rules:
+- Receipts, not vibes: name the real events — commits, quizzes, bosses slain.
+- Numbers beat adjectives. Group by skill when there are several.
+- One honest line about pace: strong stretch, thin stretch, whatever the record says.
+- 6 lines max. No app voice.
+"""
+
+
+def proof(events, context):
+    ev = "\n".join(
+        f"- {e['created'][:10]}: +{e['points']} {e['skill']} ({e['reason']})"
+        for e in events
+    ) or "- nothing logged"
+    return _ask(f"{SYSTEM}\n{PROOF}\nWHAT YOU KNOW:\n{context}\n\nTHEIR RECORD:\n{ev}")
