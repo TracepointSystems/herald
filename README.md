@@ -22,13 +22,14 @@ A person who knows your life, tapping your shoulder.
 - `/score` shows your XP and levels, when you care to look.
 - `/trajectory` reads your record and tells you where you're heading.
 - `/proof` answers "what did I actually do this month?" from the record, not your memory.
-- `/person` + `/met` keep your people on the map. Go silent on someone for two weeks and it speaks up.
+- Sunday evening, it sends your week in receipts on its own — what got done, plus one pattern it noticed.
 
 ## What it won't do
 
 - Nag you about deadlines. They show up in the morning message, that's all.
 - Let you "browse" notes. Notes exist to be quizzed from, not organized.
 - Shame you about streaks. No guilt mechanics.
+- Track your people. No contact logging, no "you haven't talked to X" — your personal life stays yours.
 
 ## Setup
 
