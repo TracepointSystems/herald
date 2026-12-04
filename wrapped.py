@@ -166,10 +166,10 @@ def render(stats, total_xp, level, streak, out_path):
         "__STREAK__": f"{streak} day" + ("s" if streak != 1 else ""),
         "__LEVEL__": str(level),
         "__TOTAL__": str(total_xp),
-        "__BARS__": bars,
         "__RENDERED__": datetime.date.today().isoformat(),
     }.items():
         page = page.replace(token, html.escape(value, quote=False))
+    page = page.replace("__BARS__", bars)  # bars are markup, built escaped above
 
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(page)
