@@ -78,7 +78,8 @@ def add_note(content, source="text"):
 def recent_notes(limit=10):
     with _conn() as c:
         return c.execute(
-            "SELECT * FROM notes WHERE source != 'fact' ORDER BY id DESC LIMIT ?",
+            "SELECT * FROM notes WHERE source NOT IN ('fact', 'file') "
+            "ORDER BY id DESC LIMIT ?",
             (limit,),
         ).fetchall()
 

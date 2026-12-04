@@ -249,12 +249,14 @@ async def on_document(update, context):
     data = bytes(await f.download_as_bytearray())
     text = await asyncio.to_thread(documents.extract, doc.file_name, data)
     if not text.strip():
+        files_dir = DATA_DIR / "files"
+        files_dir.mkdir(exist_ok=True)
+        (files_dir / doc.file_name).write_bytes(data)
         caption = (update.message.caption or "").strip()
         store.add_note(f"[file: {doc.file_name}] {caption}".strip(), source="file")
         await update.message.reply_text(
-            f"Filed {doc.file_name} by name — can't read that file yet. "
-            "PDFs with real text, .txt, .md and .csv work. "
-            "If it's a scanned PDF, photograph the pages instead."
+            f"No readable text in {doc.file_name} — kept the raw file anyway. "
+            "If it's scanned pages, photograph them instead."
         )
         return
     pieces = documents.chunks(text)

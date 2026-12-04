@@ -41,8 +41,10 @@ def t_add_deadline():
 def t_facts_stay_separate():
     store.add_note("i tan easily", source="fact")
     store.add_note("normalization chapter 4", source="text")
+    store.add_note("[file: x.pdf]", source="file")
     assert len(store.facts()) == 1
-    assert all(n["source"] != "fact" for n in store.recent_notes())
+    sources = {n["source"] for n in store.recent_notes()}
+    assert "fact" not in sources and "file" not in sources, sources
 
 
 def t_set_get_fact():
