@@ -279,4 +279,5 @@ def period_stats(days=30):
         "best_day": best_day,
         "best_day_xp": days[best_day] if best_day else 0,
         "peak_hour": peak_hour,
+        "skills": skills,
     }
