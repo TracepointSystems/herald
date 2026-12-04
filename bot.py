@@ -57,6 +57,13 @@ def context_block():
     lines.append(
         f"PACE: {store.xp_days(7)} XP in the last 7 days, streak {store.streak()} day(s)"
     )
+    cold = store.people_going_cold(14)
+    if cold:
+        lines.append("PEOPLE GOING COLD:")
+        lines += [
+            f"- {p['name']} ({p['context']}), no contact in {p['silent_days']}d"
+            for p in cold
+        ]
     return "\n".join(lines)
 
 
@@ -68,7 +75,9 @@ async def cmd_start(update, context):
     store.set_fact("chat_id", str(update.effective_chat.id))
     await update.message.reply_text(
         "Herald online. I track what you make, and where it's taking you.\n"
-        "/add | /due | /done | /note | /remember | /brief | /score | /quiz | /trajectory\n"
+        "/add | /due | /done | /note | /remember | /brief | /score | /quiz\n"
+        "/trajectory | /proof | /person | /met | /people\n"
+        "or just talk to me."
         "or just talk to me."
     )
 
