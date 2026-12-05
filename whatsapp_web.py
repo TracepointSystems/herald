@@ -81,21 +81,39 @@ def _read_one(page, name, per_group):
 
 
 if __name__ == "__main__":
-    # First run: a visible window. Scan the QR once; the link persists.
-    from playwright.sync_api import sync_playwright
+    import sys
 
     PROFILE_DIR.mkdir(parents=True, exist_ok=True)
-    print("Opening WhatsApp Web. Scan the QR if it asks.")
-    print("The window closes by itself once you're linked.")
-    with sync_playwright() as p:
-        ctx = p.chromium.launch_persistent_context(
-            str(PROFILE_DIR), headless=False, user_agent=_USER_AGENT
-        )
-        page = ctx.pages[0] if ctx.pages else ctx.new_page()
-        page.goto(WEB_URL, timeout=60_000)
+    if len(sys.argv) > 1 and sys.argv[1] == "scan":
+        # Headless read. bot.py runs this as its own process, so a browser
+        # crash kills the reader and never Herald.
+        groups = sys.argv[2:]
+        if not groups:
+            print(
+                "Use: python whatsapp_web.py scan GROUP [GROUP ...]",
+                file=sys.stderr,
+            )
+            sys.exit(2)
         try:
-            page.wait_for_selector(CHAT_LIST, timeout=180_000)
-            print(f"Linked. Session saved in {PROFILE_DIR}")
-        except Exception:
-            print("Timed out waiting for login. Run this again.")
-        ctx.close()
+            print(read_groups(groups))
+        except RuntimeError as e:
+            print(str(e), file=sys.stderr)
+            sys.exit(1)
+    else:
+        # First run: a visible window. Scan the QR once; the link persists.
+        from playwright.sync_api import sync_playwright
+
+        print("Opening WhatsApp Web. Scan the QR if it asks.")
+        print("The window closes by itself once you're linked.")
+        with sync_playwright() as p:
+            ctx = p.chromium.launch_persistent_context(
+                str(PROFILE_DIR), headless=False, user_agent=_USER_AGENT
+            )
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            page.goto(WEB_URL, timeout=60_000)
+            try:
+                page.wait_for_selector(CHAT_LIST, timeout=180_000)
+                print(f"Linked. Session saved in {PROFILE_DIR}")
+            except Exception:
+                print("Timed out waiting for login. Run this again.")
+            ctx.close()

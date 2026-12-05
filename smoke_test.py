@@ -346,6 +346,16 @@ def t_whatsapp_export_detection():
     assert not documents.looks_like_chat_export("notes.txt", "just some\nplain notes\nhere")
 
 
+def t_reader_cli_guard():
+    import subprocess
+    r = subprocess.run(
+        [sys.executable, str(Path(__file__).with_name("whatsapp_web.py")), "scan"],
+        capture_output=True, text=True, timeout=60,
+    )
+    assert r.returncode == 2, (r.returncode, r.stderr[:200])
+    assert "Use:" in r.stderr, r.stderr[:200]
+
+
 CHECKS = [
     ("store.init", t_init),
     ("store: add + list deadline", t_add_deadline),
@@ -383,6 +393,7 @@ CHECKS = [
     ("import: deadline dedupe guard", t_deadline_exists),
     ("import: watch list add/dedupe/remove", t_watch_list),
     ("import: WhatsApp export detection", t_whatsapp_export_detection),
+    ("reader: CLI refuses scan with no groups", t_reader_cli_guard),
 ]
 
 if __name__ == "__main__":

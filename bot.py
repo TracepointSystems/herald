@@ -4,6 +4,7 @@ import datetime
 import json
 import os
 import re
+import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -25,7 +26,6 @@ import documents
 import github_watch
 import store
 import weather
-import whatsapp_web
 import wrapped
 
 _pending_quiz = {}  # chat_id -> list of (item_id, question, answer)
@@ -393,13 +393,40 @@ async def cmd_unwatch(update, context):
     await _say(update.message, f"Stopped watching {name}.")
 
 
+async def _run_reader(groups):
+    """Run the WhatsApp reader as its own process.
+
+    The reader drives a real browser. Kept out of Herald's process so a
+    browser crash or hang kills the reader and never the bot.
+    """
+    cmd = [
+        sys.executable,
+        str(Path(__file__).with_name("whatsapp_web.py")),
+        "scan",
+        *groups,
+    ]
+    proc = await asyncio.create_subprocess_exec(
+        *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+    )
+    try:
+        out, err = await asyncio.wait_for(proc.communicate(), timeout=180)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()
+        raise RuntimeError("the reader timed out — try /scan again")
+    if proc.returncode != 0:
+        lines = err.decode(errors="replace").strip().splitlines()
+        raise RuntimeError(lines[-1] if lines else "the reader crashed")
+    return out.decode(errors="replace")
+
+
 async def _scan(chat_id, send):
     groups = store.watched_groups()
     if not groups:
         await send("No groups watched. /watch Exact Group Name first.")
         return
     try:
-        blob = await asyncio.to_thread(whatsapp_web.read_groups, groups)
+        blob = await _run_reader(groups)
     except Exception as e:
         await send(f"WhatsApp read failed: {e}")
         return
