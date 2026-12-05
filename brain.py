@@ -5,6 +5,7 @@ Provider-agnostic: anything that speaks the OpenAI chat format works
 Set BRAIN_API_KEY, BRAIN_BASE_URL, BRAIN_MODEL in D:\\RADAR-DATA\\.env.
 """
 import base64
+import json
 import os
 
 from openai import OpenAI
@@ -193,3 +194,29 @@ def recap(events, context):
         for e in events
     ) or "- nothing logged this month"
     return _ask(f"{SYSTEM}\n{RECAP}\nWHAT YOU KNOW:\n{context}\n\nTHEIR MONTH:\n{ev}")
+
+EXTRACT = """Read this WhatsApp group chat text. Pull out every deadline, task or dated event.
+Rules:
+- Only things with a date or a clear due (tomorrow, Friday, Dec 10, next week).
+- Resolve relative dates against TODAY, given below. Reply dates as YYYY-MM-DD.
+- One JSON object, no other text:
+  {"items": [{"title": "...", "due": "YYYY-MM-DD", "course": "...", "quote": "..."}]}
+- course: the subject if the chat makes it obvious, else "".
+- quote: the exact chat line it came from.
+- Nothing invented, nothing vague. If nothing is due: {"items": []}.
+"""
+
+
+def extract_deadlines(chat_text, today):
+    return _ask(f"{EXTRACT}\nTODAY: {today}\n\nCHAT:\n{chat_text}")
+
+
+def parse_items(raw):
+    """Pull the items list out of the model's JSON reply. Garbage -> []."""
+    try:
+        start = raw.index("{")
+        data = json.loads(raw[start:])
+    except (ValueError, json.JSONDecodeError):
+        return []
+    items = data.get("items", [])
+    return [i for i in items if isinstance(i, dict) and i.get("title") and i.get("due")]
