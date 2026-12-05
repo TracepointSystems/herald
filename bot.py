@@ -28,6 +28,8 @@ import weather
 import wrapped
 
 _pending_quiz = {}  # chat_id -> list of (item_id, question, answer)
+_pending_import = {}  # chat_id -> list of deadline candidates awaiting a pick
+IMPORT_CAP = 10
 
 _GREETING = re.compile(r"^[\s*_>]*yo\s+boss[\s*_!\.,—:–-]*", re.I)
 
@@ -262,6 +264,63 @@ async def _grade_pending(update, chat_id):
     await _say(update.message,head + "\n" + "\n".join(lines))
 
 
+def parse_selection(text, n):
+    """'1 3', 'all', 'none' -> sorted index list into n candidates."""
+    t = text.strip().lower()
+    if t in ("all", "everything", "all of them"):
+        return list(range(n))
+    if t in ("none", "nothing", "no", "nope"):
+        return []
+    picks = set()
+    for tok in re.split(r"\D+", t):
+        if tok.isdigit():
+            i = int(tok) - 1
+            if 0 <= i < n:
+                picks.add(i)
+    return sorted(picks)
+
+
+def _import_lines(items):
+    return "\n".join(
+        f"{i}. {it['title']} — due {it['due']}"
+        + (f" ({it['course']})" if it.get("course") else "")
+        for i, it in enumerate(items, 1)
+    )
+
+
+async def _start_import(send, chat_id, chat_text, source_label):
+    """Shared import pipeline: chat text -> brain candidates -> user confirms."""
+    raw = await asyncio.to_thread(
+        brain.extract_deadlines, chat_text, str(datetime.date.today())
+    )
+    fresh = [it for it in brain.parse_items(raw) if not store.deadline_exists(it["title"])]
+    items = fresh[:IMPORT_CAP]
+    if not items:
+        await send(f"Read {source_label} — nothing new with a date on it.")
+        return
+    _pending_import[chat_id] = items
+    await send(
+        f"From {source_label}, these look like quests:\n"
+        + _import_lines(items)
+        + "\n\nWhich go on the radar? Numbers (e.g. 1 3), 'all', or 'none'."
+    )
+
+
+async def _confirm_import(update, chat_id):
+    items = _pending_import.pop(chat_id)
+    picks = parse_selection(update.message.text, len(items))
+    if not picks:
+        await _say(update.message, "Nothing added. Radar stays as it was.")
+        return
+    for i in picks:
+        it = items[i]
+        store.add_deadline(it["title"], it["due"], it.get("course", ""))
+    await _say(
+        update.message,
+        f"{len(picks)} quest(s) on the radar. /due to see the field.",
+    )
+
+
 def _make_wrapped():
     """The monthly page + brain recap. Sync — run in a thread."""
     stats = store.period_stats(30)
@@ -354,6 +413,9 @@ async def on_text(update, context):
     chat_id = update.effective_chat.id
     if chat_id in _pending_quiz:
         await _grade_pending(update, chat_id)
+        return
+    if chat_id in _pending_import:
+        await _confirm_import(update, chat_id)
         return
     reply = await asyncio.to_thread(brain.chat, update.message.text, context_block())
     await _say(update.message,reply)
