@@ -25,6 +25,7 @@ import documents
 import github_watch
 import store
 import weather
+import whatsapp_web
 import wrapped
 
 _pending_quiz = {}  # chat_id -> list of (item_id, question, answer)
@@ -365,6 +366,54 @@ async def cmd_score(update, context):
     await _say(update.message,"\n".join(lines))
 
 
+async def cmd_watch(update, context):
+    name = " ".join(context.args).strip()
+    if not name:
+        groups = store.watched_groups()
+        msg = (
+            "Watching:\n" + "\n".join(f"- {g}" for g in groups)
+            if groups
+            else "No groups watched. /watch Exact Group Name — spelled like in WhatsApp."
+        )
+        await _say(update.message, msg)
+        return
+    store.watch_group(name)
+    await _say(
+        update.message,
+        f"Watching {name}. The daily scan pulls its deadlines; you confirm each.",
+    )
+
+
+async def cmd_unwatch(update, context):
+    name = " ".join(context.args).strip()
+    if not name:
+        await _say(update.message, "Use: /unwatch Exact Group Name")
+        return
+    store.unwatch_group(name)
+    await _say(update.message, f"Stopped watching {name}.")
+
+
+async def _scan(chat_id, send):
+    groups = store.watched_groups()
+    if not groups:
+        await send("No groups watched. /watch Exact Group Name first.")
+        return
+    try:
+        blob = await asyncio.to_thread(whatsapp_web.read_groups, groups)
+    except Exception as e:
+        await send(f"WhatsApp read failed: {e}")
+        return
+    if not blob.strip():
+        await send("WhatsApp gave me nothing this time.")
+        return
+    await _start_import(send, chat_id, blob[-15000:], "your WhatsApp groups")
+
+
+async def cmd_scan(update, context):
+    await _say(update.message, "Reading your watched groups — give me a minute.")
+    await _scan(update.effective_chat.id, lambda t: _say(update.message, t))
+
+
 async def on_photo(update, context):
     f = await update.message.photo[-1].get_file()
     data = bytes(await f.download_as_bytearray())
@@ -454,6 +503,13 @@ async def job_recap(context: ContextTypes.DEFAULT_TYPE):
         )
 
 
+async def job_whatsapp(context: ContextTypes.DEFAULT_TYPE):
+    """Every evening: watched groups -> candidates -> you confirm."""
+    chat_id = store.get_fact("chat_id")
+    if chat_id and store.watched_groups():
+        await _scan(int(chat_id), lambda t: _send(context.bot, chat_id, t))
+
+
 async def job_xp(context: ContextTypes.DEFAULT_TYPE):
     chat_id = store.get_fact("chat_id")
     awarded = await asyncio.to_thread(github_watch.poll)
@@ -487,6 +543,9 @@ def main():
     app.add_handler(CommandHandler("delete", cmd_delete))
     app.add_handler(CommandHandler("score", cmd_score))
     app.add_handler(CommandHandler("quiz", cmd_quiz))
+    app.add_handler(CommandHandler("watch", cmd_watch))
+    app.add_handler(CommandHandler("unwatch", cmd_unwatch))
+    app.add_handler(CommandHandler("scan", cmd_scan))
     app.add_handler(MessageHandler(filters.PHOTO, on_photo))
     app.add_handler(MessageHandler(filters.ATTACHMENT, on_document))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
@@ -497,6 +556,7 @@ def main():
         job_recap, when=datetime.time(hour=19, tzinfo=tz), day=-1  # last day of month
     )
     app.job_queue.run_repeating(job_xp, interval=6 * 3600, first=60)
+    app.job_queue.run_daily(job_whatsapp, time=datetime.time(hour=21, tzinfo=tz))
 
     print("Herald is live. Ctrl+C to stop.")
     app.run_polling()
