@@ -281,3 +281,29 @@ def period_stats(days=30):
         "peak_hour": peak_hour,
         "skills": skills,
     }
+
+
+def deadline_exists(title):
+    """Dedupe guard for imports: an open deadline with this exact title?"""
+    with _conn() as c:
+        row = c.execute(
+            "SELECT 1 FROM deadlines WHERE done = 0 AND title = ? LIMIT 1", (title,)
+        ).fetchone()
+        return row is not None
+
+
+def watched_groups():
+    raw = get_fact("wa_groups")
+    return [g.strip() for g in raw.split("|") if g.strip()] if raw else []
+
+
+def watch_group(name):
+    groups = watched_groups()
+    if name.lower() not in {g.lower() for g in groups}:
+        groups.append(name.strip())
+        set_fact("wa_groups", "|".join(groups))
+
+
+def unwatch_group(name):
+    groups = [g for g in watched_groups() if g.lower() != name.lower()]
+    set_fact("wa_groups", "|".join(groups))
