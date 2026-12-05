@@ -31,7 +31,9 @@ Exit: the forecast names a gap you believe, and quiz scores change what it says.
 Exit: the recap arrives by itself and names something true about your week.
 
 ## Phase 5 — Always-on + feeds
-- Free hosting (Oracle tier / Raspberry Pi) so it runs while the laptop is shut
-- Google Classroom / WhatsApp as optional side-quest importers (capped)
+- WhatsApp importer: read-only Web reader over watched groups (nightly + /scan),
+  or a chat export file — candidates confirmed by you, capped, deduped
+- Google Classroom as an optional side-quest importer (capped)
 - Persona dial: wit level, nag level
+- Free hosting (Oracle tier / Raspberry Pi) so it runs while the laptop is shut
 Exit: Herald texts you first from the cloud.

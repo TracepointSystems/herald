@@ -23,9 +23,11 @@ A person who knows your life, tapping your shoulder.
 - `/trajectory` reads your record and tells you where you're heading.
 - `/proof` answers "what did I actually do this month?" from the record, not your memory.
 - On the last day of each month, one message you can't pull early: your Wrapped — an interactive page with your XP, top skill, best day and the title you earned, plus one pattern it noticed. `/delete` wipes the file after you've seen it.
+- Reads your WhatsApp groups for deadlines, read-only: `/watch Exact Group Name`, then a nightly 9 pm scan (or `/scan` now) lists what it found — nothing lands on the radar until you pick it. One-time setup: `python whatsapp_web.py` and scan the QR. A WhatsApp chat export file sent to the bot works the same way, no browser needed.
 
 ## What it won't do
 
+- Store your WhatsApp chats. The reader is read-only; raw chat text is never saved — only candidates you confirm become deadlines.
 - Nag you about deadlines. They show up in the morning message, that's all.
 - Let you "browse" notes. Notes exist to be quizzed from, not organized.
 - Shame you about streaks. No guilt mechanics.
