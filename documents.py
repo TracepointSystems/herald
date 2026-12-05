@@ -1,7 +1,19 @@
 """Pull text out of files the user sends. Local, no API needed."""
 import io
+import re
 
 READABLE = (".pdf", ".txt", ".md", ".csv")
+
+# WhatsApp export lines: "12/3/26, 10:15 PM - Name: msg" (Android),
+# "[12/3/26, 10:15:22 PM] Name: msg" (iOS).
+_WA_LINE = re.compile(r"^\[?\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}[\],]? \d{1,2}:\d{2}", re.M)
+
+
+def looks_like_chat_export(filename, text):
+    """WhatsApp chat export: the filename hints it, or the line format proves it."""
+    if "whatsapp" in (filename or "").lower():
+        return True
+    return len(_WA_LINE.findall(text[:4000])) >= 3
 
 
 def extract(filename, data):

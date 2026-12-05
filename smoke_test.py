@@ -289,6 +289,73 @@ def t_trajectory_prompt_grounded():
     assert "cascade" in brain.SYSTEM
 
 
+# --- import pipeline ---
+
+
+def t_parse_items_clean_json():
+    raw = '{"items": [{"title": "Lab record", "due": "2026-12-10", "course": "EEE", "quote": "submit dec 10"}]}'
+    items = brain.parse_items(raw)
+    assert len(items) == 1 and items[0]["title"] == "Lab record"
+
+
+def t_parse_items_garbage():
+    assert brain.parse_items("no json here at all") == []
+    assert brain.parse_items('{"items": [{"due": "2026-12-10"}]}') == [], "no title = dropped"
+    assert brain.parse_items('prefix text {"items": []}') == []
+
+
+def t_extract_prompt_grounded():
+    assert "Nothing invented" in brain.EXTRACT
+    assert "YYYY-MM-DD" in brain.EXTRACT
+
+
+def t_parse_selection():
+    import bot
+    assert bot.parse_selection("1 3", 5) == [0, 2]
+    assert bot.parse_selection("all", 3) == [0, 1, 2]
+    assert bot.parse_selection("none", 3) == []
+    assert bot.parse_selection("1 9", 3) == [0], "out of range dropped"
+    assert bot.parse_selection("1, 2 and 3", 3) == [0, 1, 2]
+
+
+def t_deadline_exists():
+    store.add_deadline("Signals quiz", "2026-12-12", "EC")
+    assert store.deadline_exists("Signals quiz")
+    assert not store.deadline_exists("Other quiz")
+    assert not store.deadline_exists("DBMS assignment"), "done ones don't block"
+
+
+def t_watch_list():
+    assert store.watched_groups() == []
+    store.watch_group("EEE 3rd Year")
+    store.watch_group("eee 3rd year")  # case-insensitive dup, no double
+    store.watch_group("Placements 2026")
+    assert store.watched_groups() == ["EEE 3rd Year", "Placements 2026"]
+    store.unwatch_group("EEE 3rd YEAR")
+    assert store.watched_groups() == ["Placements 2026"]
+    store.unwatch_group("Placements 2026")
+
+
+def t_whatsapp_export_detection():
+    import documents
+    android = "12/3/26, 10:15 PM - Prof: lab record due Dec 10\n12/3/26, 10:16 PM - A: ok\n12/4/26, 9:00 AM - B: noted"
+    ios = "[12/3/26, 10:15:22 PM] Prof: lab record due Dec 10\n[12/3/26, 10:16:01 PM] A: ok\n[12/4/26, 9:00:00 AM] B: noted"
+    assert documents.looks_like_chat_export("chat.txt", android)
+    assert documents.looks_like_chat_export("chat.txt", ios)
+    assert documents.looks_like_chat_export("WhatsApp Chat with Prof.txt", "anything")
+    assert not documents.looks_like_chat_export("notes.txt", "just some\nplain notes\nhere")
+
+
+def t_reader_cli_guard():
+    import subprocess
+    r = subprocess.run(
+        [sys.executable, str(Path(__file__).with_name("whatsapp_web.py")), "scan"],
+        capture_output=True, text=True, timeout=60,
+    )
+    assert r.returncode == 2, (r.returncode, r.stderr[:200])
+    assert "Use:" in r.stderr, r.stderr[:200]
+
+
 CHECKS = [
     ("store.init", t_init),
     ("store: add + list deadline", t_add_deadline),
@@ -319,6 +386,14 @@ CHECKS = [
     ("documents: PDF text comes out", t_pdf_extracts_text),
     ("documents: garbage in, empty out, no crash", t_pdf_garbage_returns_empty),
     ("documents: chunks never split words", t_chunks_never_split_words),
+    ("import: parser reads clean JSON", t_parse_items_clean_json),
+    ("import: parser survives garbage", t_parse_items_garbage),
+    ("import: extract prompt is grounded", t_extract_prompt_grounded),
+    ("import: selection parser", t_parse_selection),
+    ("import: deadline dedupe guard", t_deadline_exists),
+    ("import: watch list add/dedupe/remove", t_watch_list),
+    ("import: WhatsApp export detection", t_whatsapp_export_detection),
+    ("reader: CLI refuses scan with no groups", t_reader_cli_guard),
 ]
 
 if __name__ == "__main__":

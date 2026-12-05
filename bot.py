@@ -4,6 +4,7 @@ import datetime
 import json
 import os
 import re
+import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -28,6 +29,8 @@ import weather
 import wrapped
 
 _pending_quiz = {}  # chat_id -> list of (item_id, question, answer)
+_pending_import = {}  # chat_id -> list of deadline candidates awaiting a pick
+IMPORT_CAP = 10
 
 _GREETING = re.compile(r"^[\s*_>]*yo\s+boss[\s*_!\.,—:–-]*", re.I)
 
@@ -262,6 +265,63 @@ async def _grade_pending(update, chat_id):
     await _say(update.message,head + "\n" + "\n".join(lines))
 
 
+def parse_selection(text, n):
+    """'1 3', 'all', 'none' -> sorted index list into n candidates."""
+    t = text.strip().lower()
+    if t in ("all", "everything", "all of them"):
+        return list(range(n))
+    if t in ("none", "nothing", "no", "nope"):
+        return []
+    picks = set()
+    for tok in re.split(r"\D+", t):
+        if tok.isdigit():
+            i = int(tok) - 1
+            if 0 <= i < n:
+                picks.add(i)
+    return sorted(picks)
+
+
+def _import_lines(items):
+    return "\n".join(
+        f"{i}. {it['title']} — due {it['due']}"
+        + (f" ({it['course']})" if it.get("course") else "")
+        for i, it in enumerate(items, 1)
+    )
+
+
+async def _start_import(send, chat_id, chat_text, source_label):
+    """Shared import pipeline: chat text -> brain candidates -> user confirms."""
+    raw = await asyncio.to_thread(
+        brain.extract_deadlines, chat_text, str(datetime.date.today())
+    )
+    fresh = [it for it in brain.parse_items(raw) if not store.deadline_exists(it["title"])]
+    items = fresh[:IMPORT_CAP]
+    if not items:
+        await send(f"Read {source_label} — nothing new with a date on it.")
+        return
+    _pending_import[chat_id] = items
+    await send(
+        f"From {source_label}, these look like quests:\n"
+        + _import_lines(items)
+        + "\n\nWhich go on the radar? Numbers (e.g. 1 3), 'all', or 'none'."
+    )
+
+
+async def _confirm_import(update, chat_id):
+    items = _pending_import.pop(chat_id)
+    picks = parse_selection(update.message.text, len(items))
+    if not picks:
+        await _say(update.message, "Nothing added. Radar stays as it was.")
+        return
+    for i in picks:
+        it = items[i]
+        store.add_deadline(it["title"], it["due"], it.get("course", ""))
+    await _say(
+        update.message,
+        f"{len(picks)} quest(s) on the radar. /due to see the field.",
+    )
+
+
 def _make_wrapped():
     """The monthly page + brain recap. Sync — run in a thread."""
     stats = store.period_stats(30)
@@ -306,6 +366,81 @@ async def cmd_score(update, context):
     await _say(update.message,"\n".join(lines))
 
 
+async def cmd_watch(update, context):
+    name = " ".join(context.args).strip()
+    if not name:
+        groups = store.watched_groups()
+        msg = (
+            "Watching:\n" + "\n".join(f"- {g}" for g in groups)
+            if groups
+            else "No groups watched. /watch Exact Group Name — spelled like in WhatsApp."
+        )
+        await _say(update.message, msg)
+        return
+    store.watch_group(name)
+    await _say(
+        update.message,
+        f"Watching {name}. The daily scan pulls its deadlines; you confirm each.",
+    )
+
+
+async def cmd_unwatch(update, context):
+    name = " ".join(context.args).strip()
+    if not name:
+        await _say(update.message, "Use: /unwatch Exact Group Name")
+        return
+    store.unwatch_group(name)
+    await _say(update.message, f"Stopped watching {name}.")
+
+
+async def _run_reader(groups):
+    """Run the WhatsApp reader as its own process.
+
+    The reader drives a real browser. Kept out of Herald's process so a
+    browser crash or hang kills the reader and never the bot.
+    """
+    cmd = [
+        sys.executable,
+        str(Path(__file__).with_name("whatsapp_web.py")),
+        "scan",
+        *groups,
+    ]
+    proc = await asyncio.create_subprocess_exec(
+        *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+    )
+    try:
+        out, err = await asyncio.wait_for(proc.communicate(), timeout=180)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()
+        raise RuntimeError("the reader timed out — try /scan again")
+    if proc.returncode != 0:
+        lines = err.decode(errors="replace").strip().splitlines()
+        raise RuntimeError(lines[-1] if lines else "the reader crashed")
+    return out.decode(errors="replace")
+
+
+async def _scan(chat_id, send):
+    groups = store.watched_groups()
+    if not groups:
+        await send("No groups watched. /watch Exact Group Name first.")
+        return
+    try:
+        blob = await _run_reader(groups)
+    except Exception as e:
+        await send(f"WhatsApp read failed: {e}")
+        return
+    if not blob.strip():
+        await send("WhatsApp gave me nothing this time.")
+        return
+    await _start_import(send, chat_id, blob[-15000:], "your WhatsApp groups")
+
+
+async def cmd_scan(update, context):
+    await _say(update.message, "Reading your watched groups — give me a minute.")
+    await _scan(update.effective_chat.id, lambda t: _say(update.message, t))
+
+
 async def on_photo(update, context):
     f = await update.message.photo[-1].get_file()
     data = bytes(await f.download_as_bytearray())
@@ -341,6 +476,14 @@ async def on_document(update, context):
             "If it's scanned pages, photograph them instead."
         )
         return
+    if documents.looks_like_chat_export(doc.file_name, text):
+        await _start_import(
+            lambda t: _say(update.message, t),
+            update.effective_chat.id,
+            text[-15000:],  # recent messages matter most
+            doc.file_name,
+        )
+        return
     pieces = documents.chunks(text)
     for piece in pieces:
         store.add_note(piece, source="pdf")
@@ -354,6 +497,9 @@ async def on_text(update, context):
     chat_id = update.effective_chat.id
     if chat_id in _pending_quiz:
         await _grade_pending(update, chat_id)
+        return
+    if chat_id in _pending_import:
+        await _confirm_import(update, chat_id)
         return
     reply = await asyncio.to_thread(brain.chat, update.message.text, context_block())
     await _say(update.message,reply)
@@ -382,6 +528,13 @@ async def job_recap(context: ContextTypes.DEFAULT_TYPE):
             caption=f"Your {month} wrapped — open it in a browser. "
             "/delete wipes it when you're done.",
         )
+
+
+async def job_whatsapp(context: ContextTypes.DEFAULT_TYPE):
+    """Every evening: watched groups -> candidates -> you confirm."""
+    chat_id = store.get_fact("chat_id")
+    if chat_id and store.watched_groups():
+        await _scan(int(chat_id), lambda t: _send(context.bot, chat_id, t))
 
 
 async def job_xp(context: ContextTypes.DEFAULT_TYPE):
@@ -417,6 +570,9 @@ def main():
     app.add_handler(CommandHandler("delete", cmd_delete))
     app.add_handler(CommandHandler("score", cmd_score))
     app.add_handler(CommandHandler("quiz", cmd_quiz))
+    app.add_handler(CommandHandler("watch", cmd_watch))
+    app.add_handler(CommandHandler("unwatch", cmd_unwatch))
+    app.add_handler(CommandHandler("scan", cmd_scan))
     app.add_handler(MessageHandler(filters.PHOTO, on_photo))
     app.add_handler(MessageHandler(filters.ATTACHMENT, on_document))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
@@ -427,6 +583,7 @@ def main():
         job_recap, when=datetime.time(hour=19, tzinfo=tz), day=-1  # last day of month
     )
     app.job_queue.run_repeating(job_xp, interval=6 * 3600, first=60)
+    app.job_queue.run_daily(job_whatsapp, time=datetime.time(hour=21, tzinfo=tz))
 
     print("Herald is live. Ctrl+C to stop.")
     app.run_polling()
