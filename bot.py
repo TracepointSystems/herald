@@ -400,6 +400,14 @@ async def on_document(update, context):
             "If it's scanned pages, photograph them instead."
         )
         return
+    if documents.looks_like_chat_export(doc.file_name, text):
+        await _start_import(
+            lambda t: _say(update.message, t),
+            update.effective_chat.id,
+            text[-15000:],  # recent messages matter most
+            doc.file_name,
+        )
+        return
     pieces = documents.chunks(text)
     for piece in pieces:
         store.add_note(piece, source="pdf")
